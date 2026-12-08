@@ -31,7 +31,7 @@ Seule la dernière version mineure publiée reçoit des correctifs de sécurité
 
 ## Périmètre
 
-Dans le périmètre : le code de ce dépôt (portail, scripts, configurations, Dockerfile, workflows) et les images `ghcr.io/ourslow/ocellane-*`.
+Dans le périmètre : le code de ce dépôt (portail, scripts, configurations, Dockerfile, workflows) et les images `ghcr.io/ourslow/ocellane/*`.
 
 Hors périmètre : les failles propres aux briques tierces (Zeek, Snort, Suricata, Elasticsearch, Grafana, Kibana, Arkime, ntopng, NetBox, CrowdSec, n8n, Caddy, Ollama), à signaler à leurs projets ; sauf si c'est la configuration livrée par Ocellane qui les expose.
 

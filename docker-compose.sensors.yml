@@ -12,7 +12,7 @@
 
 services:
   zeek:
-    image: ghcr.io/ourslow/ocellane-zeek:${OCELLANE_IMAGE_TAG:-2.2.0}
+    image: ghcr.io/ourslow/ocellane/zeek:${OCELLANE_IMAGE_TAG:-2.2.0}
     build: ./zeek
     container_name: ocellane-zeek
     network_mode: host
@@ -32,7 +32,7 @@ services:
     restart: unless-stopped
 
   snort:
-    image: ghcr.io/ourslow/ocellane-snort:${OCELLANE_IMAGE_TAG:-2.2.0}
+    image: ghcr.io/ourslow/ocellane/snort:${OCELLANE_IMAGE_TAG:-2.2.0}
     build: ./snort
     container_name: ocellane-snort
     profiles: ["snort", "lab"]
@@ -53,7 +53,7 @@ services:
     restart: unless-stopped
 
   suricata:
-    image: ghcr.io/ourslow/ocellane-suricata:${OCELLANE_IMAGE_TAG:-2.2.0}
+    image: ghcr.io/ourslow/ocellane/suricata:${OCELLANE_IMAGE_TAG:-2.2.0}
     build: ./suricata
     container_name: ocellane-suricata
     network_mode: host
@@ -105,7 +105,7 @@ services:
     restart: unless-stopped
 
   beacon-detect:
-    image: ghcr.io/ourslow/ocellane-beacon-detect:${OCELLANE_IMAGE_TAG:-2.2.0}
+    image: ghcr.io/ourslow/ocellane/beacon-detect:${OCELLANE_IMAGE_TAG:-2.2.0}
     build: ./beacon-detect
     container_name: ocellane-beacon-detect
     environment:
@@ -117,7 +117,7 @@ services:
     restart: unless-stopped
 
   autoblock:
-    image: ghcr.io/ourslow/ocellane-autoblock:${OCELLANE_IMAGE_TAG:-2.2.0}
+    image: ghcr.io/ourslow/ocellane/autoblock:${OCELLANE_IMAGE_TAG:-2.2.0}
     build: ./autoblock
     container_name: ocellane-autoblock
     profiles: ["blocking", "lab"]

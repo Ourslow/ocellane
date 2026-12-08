@@ -1,5 +1,5 @@
 # Images des cinq services construits localement (zeek, snort, suricata, beacon-detect, autoblock)
-# publiées sur GHCR : ghcr.io/ourslow/ocellane-<service>:<version> (+ :latest, :sha-xxxxxxx).
+# publiées sur GHCR : ghcr.io/ourslow/ocellane/<service>:<version> (+ :latest, :sha-xxxxxxx).
 # Déclenchée sur main (version = fichier VERSION) et sur les tags vX.Y.Z (version = tag).
 # install.sh / upgrade.sh tirent ces images ; sans accès à GHCR, ils reconstruisent en local.
 name: images
@@ -23,6 +23,9 @@ concurrency:
 jobs:
   build:
     name: ${{ matrix.service }}
+    # Un seul dépôt publie les images : sinon deux dépôts se disputent les mêmes paquets GHCR
+    # et le second est refusé (permission_denied). Les copies et les forks ne publient rien.
+    if: github.repository == 'Ourslow/ocellane'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -49,9 +52,9 @@ jobs:
           context: ./${{ matrix.service }}
           push: true
           tags: |
-            ghcr.io/ourslow/ocellane-${{ matrix.service }}:${{ steps.v.outputs.version }}
-            ghcr.io/ourslow/ocellane-${{ matrix.service }}:latest
-            ghcr.io/ourslow/ocellane-${{ matrix.service }}:${{ steps.v.outputs.sha }}
+            ghcr.io/ourslow/ocellane/${{ matrix.service }}:${{ steps.v.outputs.version }}
+            ghcr.io/ourslow/ocellane/${{ matrix.service }}:latest
+            ghcr.io/ourslow/ocellane/${{ matrix.service }}:${{ steps.v.outputs.sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ steps.v.outputs.version }}
@@ -71,7 +74,7 @@ jobs:
         if: github.event.repository.private == false
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
-          IMAGE: ghcr.io/ourslow/ocellane-${{ matrix.service }}
+          IMAGE: ghcr.io/ourslow/ocellane/${{ matrix.service }}
         run: cosign sign --yes "${IMAGE}@${DIGEST}"
 
   sbom:

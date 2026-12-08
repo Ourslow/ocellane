@@ -252,7 +252,7 @@ fi
 step "5/6 Démarrage de la stack"
 has_svc snort && echo "  (premier lancement sans GHCR : la compilation de Snort prend 10-15 min)"
 # Images des moteurs publiées sur GHCR : tirées si possible, sinon construites en local (10-15 min)
-if $DOCKER compose pull -q >/dev/null 2>&1; then ok "images des moteurs tirées (ghcr.io/ourslow/ocellane-*)"; else warn "images GHCR non disponibles — construction locale des moteurs (10-15 min)"; fi
+if $DOCKER compose pull -q >/dev/null 2>&1; then ok "images des moteurs tirées (ghcr.io/ourslow/ocellane/*)"; else warn "images GHCR non disponibles — construction locale des moteurs (10-15 min)"; fi
 $DOCKER compose up -d --remove-orphans
 DOCKER="$DOCKER" bash scripts/profile.sh prune
 # Image utilitaire de backup/restore (tar des volumes) : présente d'emblée, utilisable hors ligne ensuite
