@@ -1,0 +1,78 @@
+# Ocellane — Regles Snort 3 custom
+# Complement des scripts Zeek (port-scan-detect, dns-entropy)
+
+# Detection ICMP ping sweep (interne vers interne)
+# CALIBRAGE 2026-06-30 — seuil monte de 10 a 50 ICMP/60s : evite les FP mDNS/avahi/decouverte locale
+# rev 4 — source restreinte a $HOME_NET : avec « any », un balayage venu de l'exterieur levait
+# deux alertes pour le meme paquet (celle-ci et 1000011, qui couvre le sens externe vers interne).
+alert icmp $HOME_NET any -> $HOME_NET any ( msg:"OCELLANE - ICMP Ping Sweep"; itype:8; detection_filter:track by_src, count 50, seconds 60; metadata:mitre_technique T1018, mitre_tactic Reconnaissance; sid:1000001; rev:4; classtype:network-scan; )
+
+# Detection tentative SSH brute force
+# rev 3 — la regle comptait les PAQUETS d'une session etablie (flow:established sans autre
+# condition) : toute session SSH legitime depassait 5 paquets en 60 s. On compte maintenant
+# les ouvertures de connexion (SYN) : 10 nouvelles connexions SSH en 60 s depuis la meme source.
+alert tcp any any -> $HOME_NET 22 ( msg:"OCELLANE - SSH Brute Force Attempt"; flags:S; detection_filter:track by_src, count 10, seconds 60; metadata:mitre_technique T1110.001, mitre_tactic CredentialAccess; sid:1000002; rev:3; classtype:attempted-admin; )
+
+# Detection requete DNS vers TLD suspect
+# CALIBRAGE 2026-06-30 — ajout detection_filter count 10/60s : sans seuil, chaque requete DNS legitime
+# vers .xyz (Google Alphabet) .info (sites d'info) .biz (entreprises) declenchait une alerte
+# rev 3 — ajout de l'octet de fin de nom (|00|) : sans lui, le motif correspondait a un label
+# quelconque du nom (info.exemple.fr, top.exemple.com) et pas seulement au TLD.
+alert udp any any -> any 53 ( msg:"OCELLANE - DNS Query to suspicious TLD (.xyz)"; content:"|03|xyz|00|", nocase; detection_filter:track by_src, count 10, seconds 60; sid:1000003; rev:3; classtype:bad-unknown; )
+alert udp any any -> any 53 ( msg:"OCELLANE - DNS Query to suspicious TLD (.info)"; content:"|04|info|00|", nocase; detection_filter:track by_src, count 10, seconds 60; sid:1000004; rev:3; classtype:bad-unknown; )
+alert udp any any -> any 53 ( msg:"OCELLANE - DNS Query to suspicious TLD (.top)"; content:"|03|top|00|", nocase; detection_filter:track by_src, count 10, seconds 60; sid:1000005; rev:3; classtype:bad-unknown; )
+alert udp any any -> any 53 ( msg:"OCELLANE - DNS Query to suspicious TLD (.biz)"; content:"|03|biz|00|", nocase; detection_filter:track by_src, count 10, seconds 60; sid:1000006; rev:3; classtype:bad-unknown; )
+
+# Detection trafic HTTP non chiffre sur port 80 avec credentials
+alert tcp any any -> any 80 ( msg:"OCELLANE - Cleartext credentials over HTTP"; flow:to_server,established; http_method; content:"POST"; http_client_body; content:"password", nocase; metadata:mitre_technique T1040, mitre_tactic CredentialAccess; sid:1000007; rev:2; classtype:policy-violation; )
+
+# Detection exfiltration potentielle (gros upload)
+# CALIBRAGE 2026-06-30 — correction double bug :
+#   1) dsize:>10000 = jamais valide sur Ethernet (MTU 1500, payload max ~1460) -> corrige en dsize:>1400
+#   2) count 50/60s a 10KB = ~500KB seuil trop bas -> monte a 5000 paquets/300s (~7MB minimum)
+# Seuls les uploads massifs vers IP externe sur ports non standard sont suspects
+alert tcp $HOME_NET any -> $EXTERNAL_NET ![80,443] ( msg:"OCELLANE - Possible data exfiltration (large upload)"; flow:to_server,established; dsize:>1400; detection_filter:track by_src, count 5000, seconds 300; metadata:mitre_technique T1048, mitre_tactic Exfiltration; sid:1000008; rev:3; classtype:policy-violation; )
+
+# Detection connexion vers port non standard
+# CALIBRAGE 2026-06-30 — seuil monte de count 3/120s a count 20/300s : evite FP sur Steam, VoIP, jeux en ligne
+# Ajout ports communs dans la liste d'exclusion : 3389(RDP), 5900(VNC), 1194(OpenVPN), 1935(RTMP streaming)
+# rev 4 — comptage des ouvertures de connexion (SYN) et non des paquets d'une session
+# etablie : une seule session longue (20 paquets en 5 min) suffisait a lever l'alerte.
+alert tcp $HOME_NET any -> $EXTERNAL_NET [!21,!22,!25,!53,!80,!110,!143,!443,!993,!995,!1194,!1935,!3389,!5900,!8080,!8443] ( msg:"OCELLANE - Connection to non-standard port"; flags:S; detection_filter:track by_src, count 20, seconds 300; metadata:mitre_technique T1571, mitre_tactic CommandAndControl; sid:1000009; rev:4; classtype:bad-unknown; )
+
+# Detection User-Agent suspect (outils automatises)
+# CALIBRAGE 2026-06-30 — ajout detection_filter count 5/60s : sans seuil, tout script bash ou pipeline CI
+# utilisant curl declenchait une alerte (package managers, monitoring, healthchecks)
+alert tcp any any -> any any ( msg:"OCELLANE - Suspicious User-Agent (curl)"; flow:to_server,established; http_header; content:"User-Agent|3a| curl", nocase; detection_filter:track by_src, count 5, seconds 60; sid:1000010; rev:2; classtype:bad-unknown; )
+
+# ============================================================
+# SURVEILLANCE SERVEUR $MONITORED_SERVER + ICMP
+# ============================================================
+
+# Ping sweep entrant (EXTERNAL -> HOME) - plus specifique que 1000001
+# CALIBRAGE 2026-06-30 — seuil monte de 10 a 50 ICMP/60s : coherent avec SID 1000001
+alert icmp $EXTERNAL_NET any -> $HOME_NET any ( msg:"OCELLANE - ICMP Ping Sweep (externe vers interne)"; itype:8; icode:0; detection_filter:track by_src, count 50, seconds 60; sid:1000011; rev:2; classtype:network-scan; )
+
+# Volume ICMP Reply sortant - threshold pour eviter le spam
+# CALIBRAGE 2026-06-30 — seuil monte de 20/30s a 100/60s : un simple ping -c 30 declenchait l'alerte
+alert icmp $HOME_NET any -> $EXTERNAL_NET any ( msg:"OCELLANE - ICMP Reply sortant volume eleve"; itype:0; icode:0; detection_filter:track by_src, count 100, seconds 60; sid:1000012; rev:2; classtype:network-scan; )
+
+# Nouveaux flux TCP vers $MONITORED_SERVER (remplace alert ip sans threshold)
+# CALIBRAGE 2026-06-30 — seuil monte de 3 a 20 SYN/60s : un navigateur web ouvre 3-6 SYN par page chargee
+alert tcp $EXTERNAL_NET any -> $MONITORED_SERVER any ( msg:"OCELLANE - Nouveaux flux TCP vers $MONITORED_SERVER"; flags:S; detection_filter:track by_src, count 20, seconds 60; sid:1000013; rev:2; classtype:network-scan; )
+
+# Acces HTTP vers $MONITORED_SERVER - seuil haut pour eviter faux positifs sur trafic legitime
+# rev 2 — comptage des requetes HTTP (toute URI commence par « / ») et non des paquets :
+# le chargement d'une seule page depassait 50 paquets en 60 s.
+alert tcp $EXTERNAL_NET any -> $MONITORED_SERVER 80 ( msg:"OCELLANE - Acces HTTP volume eleve vers $MONITORED_SERVER"; flow:to_server,established; http_uri; content:"/"; detection_filter:track by_src, count 50, seconds 60; sid:1000014; rev:2; classtype:policy-violation; )
+
+# Tentative connexion SSH vers $MONITORED_SERVER (SYN uniquement = tentative, pas session etablie)
+# CALIBRAGE 2026-06-30 — seuil monte de 1 a 5 SYN/60s : count 1 = chaque connexion SSH legitime d'admin declenchait
+# une alerte. 5 SYN en 60s reste agressif pour un attaquant tout en tolerant les retries normaux
+alert tcp any any -> $MONITORED_SERVER 22 ( msg:"OCELLANE - Tentative SSH vers $MONITORED_SERVER"; flags:S; detection_filter:track by_src, count 5, seconds 60; sid:1000015; rev:2; classtype:attempted-admin; )
+
+# Scan de ports SYN cible vers $MONITORED_SERVER
+alert tcp $EXTERNAL_NET any -> $MONITORED_SERVER any ( msg:"OCELLANE - Scan de ports SYN vers serveur surveille"; flags:S; detection_filter:track by_src, count 15, seconds 10; metadata:mitre_technique T1046, mitre_tactic Reconnaissance; sid:1000016; rev:2; classtype:network-scan; )
+
+# SYN flood vers port HTTP (attention: detecte volume SYN depuis meme source, pas sweep d'IPs distinctes)
+alert tcp $EXTERNAL_NET any -> $HOME_NET 80 ( msg:"OCELLANE - SYN flood vers port HTTP"; flags:S; detection_filter:track by_src, count 20, seconds 10; sid:1000017; rev:1; classtype:attempted-dos; )

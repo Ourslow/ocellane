@@ -1,0 +1,132 @@
+# Édition Pro — découpage Community / Pro et extension du portail
+
+Ocellane se distribue en deux éditions (voir `docs/licence.md` pour la licence) :
+
+- **Community** — ce dépôt, AGPL v3, complet pour une sonde utile : moteurs, dashboards, portail
+  (flux, ART, santé TCP, SLA, alertes, incidents, audit, rapport exécutif), installation, santé,
+  sauvegarde, mise à jour. Jamais bridé, jamais payant.
+- **Pro** — abonnement par sonde : assistant IA, rapports PDF planifiables, conformité
+  multi-référentiels, intégration ITSM, comptes et rôles, support éditeur.
+
+Le code Pro n'est pas une branche du dépôt Community ni une série de `if licence` : c'est un
+**paquet Python séparé, `ocellane_pro`, chargé par le portail au démarrage s'il est présent**.
+Le portail Community ne le connaît que par un contrat d'extension stable (ci-dessous). Sans le
+paquet, le portail est l'édition Community, sans erreur ni menu fantôme.
+
+## 1. Où vit le code
+
+| Phase | Emplacement du paquet | Pourquoi |
+|---|---|---|
+| Jusqu'à la version 2.2.0 | `pro/ocellane_pro/` dans ce dépôt | mise au point du contrat d'extension, exercé par la CI à chaque commit |
+| **Depuis le split** | dépôt privé `ocellane-pro` (`git subtree split --prefix=pro`) | le code Pro publié jusque-là reste sous AGPL (il l'est déjà) ; la valeur de l'édition Pro est dans les évolutions, le support et la licence, pas dans la rétroactivité |
+
+Ce dépôt ne contient plus de code Pro : `pro/` est ignoré par git (`.gitignore`) et
+`test_no_pro_code_tracked_in_this_repo` échoue si un fichier y est suivi. Sur un poste de
+développement, le dépôt privé est cloné dans `pro/` à la racine de ce dépôt ; ailleurs, il est
+désigné par `OCELLANE_PRO_PATH` (§ 5). Le `README.md` du dépôt privé décrit le paquet lui-même.
+
+## 2. Recherche du paquet au démarrage (`portal/ocellane/extensions.py`)
+
+Dans l'ordre :
+
+1. `OCELLANE_PRO=off` dans `.env` → jamais chargé (tests, démonstration Community).
+2. `OCELLANE_PRO_PATH=/opt/ocellane-pro` → le dossier est ajouté à `sys.path` ; c'est la forme
+   de déploiement chez un client (copie du dépôt privé ou archive livrée avec la licence).
+3. `pro/` à la racine du dépôt → clone du dépôt privé sur un poste de développement (ignoré par git).
+4. Paquet installé dans l'environnement du portail (`pip install …/ocellane-pro`).
+
+Trouvé → `ocellane_pro.register(api)` est appelé. Une exception dans `register()` est journalisée
+et le portail **continue en Community** : rien de ce que l'extension a déclaré à moitié n'est
+conservé. L'état est visible sur la page *Statut* (carte *Édition et licence*, ligne « Extension
+Pro ») et dans `make license-status`.
+
+## 3. Contrat d'extension (`ExtensionAPI`)
+
+L'extension s'exécute dans le processus du portail, avec `portal/` sur `sys.path` : elle peut
+importer `config` et `ocellane.*` (client Elasticsearch, licence, hostgroups…). Le portail lui
+fournit :
+
+| Méthode | Rôle |
+|---|---|
+| `api.describe(nom, version, fonctions)` | identité du paquet et clés de `ocellane.license.PRO_FEATURES` qu'il fournit |
+| `api.register_blueprint(bp)` | routes et templates (préfixe de template `pro/` obligatoire pour ne jamais masquer ceux du portail) |
+| `api.add_nav(section, label, endpoint, icône, i18n=, admin_only=, blank=)` | entrée de menu latéral ; sections `obs`, `sec`, `report`, `infra` |
+| `api.add_command(label, url, icône, hint=, key=)` | entrée de la palette de commandes (Ctrl+K) |
+| `api.add_partial(slot, template)` | fragment inséré dans une page Community (slot `status` : cartes de la page *Statut*) |
+| `api.add_status_provider(nom, fn)` | donnée calculée pour la page *Statut*, exposée en `ext.<nom>` aux fragments ; une erreur ne masque pas les autres cartes |
+| `api.provide(nom, valeur)` | variable de template globale (ex. `ai_enabled`, lue par les boutons ✨ des pages Community) |
+| `api.login_required`, `api.admin_required`, `api.pro_required(fonction)` | les décorateurs du portail — `pro_required` répond 402 sans licence quand `LICENSE_ENFORCE=true` |
+| `api.config`, `api.app` | configuration du portail et application Flask |
+
+Les URL des fonctions Pro sont stables (`/api/explain`, `/api/summary`,
+`/api/pcap-analysis/explain`, `/reports`, `/api/reports/generate`, `/compliance`) : les templates
+Community les appellent directement et n'ont pas à savoir qui les sert.
+
+## 4. Ce que fournit `ocellane_pro` (0.1.0, au moment du split)
+
+| Fonction (`PRO_FEATURES`) | Module | Contenu |
+|---|---|---|
+| `ia` | `ia.py`, `llm_client.py`, `llmops.py` | explication d'alertes, résumé exécutif, narration PCAP (Ollama, 100 % on-prem), carte LLMOps de la page Statut, variable `ai_enabled` |
+| `reports` | `reports.py`, `templates/pro/reports.html`, `scripts/generate-report-pdf.py` | historique, génération à la demande ou planifiée (n8n, cron), téléchargement |
+| `compliance` | `compliance.py`, `templates/pro/compliance.html` | NIST CSF 2.0, ANSSI, ISO 27001 ; NIS2 reste dans `ocellane/referentials.py` (Community, utilisé par le rapport exécutif) |
+| `rbac` | `rbac.py`, `templates/pro/admin_users.html` | magasin de comptes nominatifs (`portal/data/users.json`, scrypt), rôles lecture / opérateur / administrateur, page *Comptes et rôles* |
+| `itsm` | `scripts/itsm-sync.py`, `n8n-servicenow.json`, `n8n-jira.json` | synchronisation des tickets vers ServiceNow / Jira (`docs/itsm-setup.md`) |
+
+Côté Community, ce qui est partagé par les deux éditions et reste dans `portal/` :
+
+- **Authentification** (`ocellane/users.py`) : compte d'amorçage `PORTAL_USERNAME` /
+  `PORTAL_PASSWORD` (administrateur), rôles, garde-fou « rôle lecture » (`before_request`),
+  journal `portal/data/auth.log`, `/auth/check` pour Caddy / Grafana. L'extension y enregistre son
+  magasin de comptes (`api.set_user_store`) : les comptes stockés sont interrogés en premier, le
+  compte d'amorçage reste un secours. Sans extension : un seul compte, administrateur.
+- **Tickets locaux et automatisations** (`scripts/automation/`) : `create-ticket.py` (tickets YAML
+  dans `tickets/drafts/`, utilisé par `npm-alerts.py`, `iface-saturation.py`, `escalade.py`),
+  `weekly-report.py`, `daily-npm-report.py` et leurs workflows n8n. Seule la **poussée vers un
+  ITSM** est Pro.
+- **Support** (`support`) : pas de code, c'est le contrat.
+
+## 5. Déploiement chez un client
+
+```bash
+# sur la sonde, à côté du dépôt Community installé par install.sh
+sudo git clone git@github.com:Ourslow/ocellane-pro.git /opt/ocellane-pro   # ou l'archive livrée
+echo "OCELLANE_PRO_PATH=/opt/ocellane-pro" | sudo tee -a /chemin/ocellane/.env
+sudo systemctl restart ocellane-portal
+make license-status      # « Extension Pro : ocellane-pro x.y.z … »
+```
+
+Puis coller la licence dans la page *Licence* du portail. `scripts/upgrade.sh` ne touche pas à
+`/opt/ocellane-pro` : la mise à jour de l'extension est un `git pull` (ou une nouvelle archive)
+dans ce dossier, documentée avec chaque version Pro. Les versions se suivent : une version Pro
+déclare la version minimale du portail Community qu'elle requiert (à ajouter dans
+`register()` avant la première livraison).
+
+## 6. Procédure de split (faite)
+
+1. `git subtree split --prefix=pro -b pro-export` puis push de cette branche dans le dépôt privé
+   `ocellane-pro` (historique conservé).
+2. Dans ce dépôt : `git rm -r pro/` et `pro/` ajouté au `.gitignore` ; les tests de l'extension
+   réelle deviennent des tests d'absence (Community pure, `test_extensions.py`) ;
+   `test_pro_rbac.py`, les tests des routes IA et le bridage 402 sur les routes Pro partent avec
+   le paquet (`pro_required` reste testé ici, sur une vue factice) ; `pytest.ini` / `make lint` /
+   la CI retirent `pro` de leurs chemins.
+3. CI du dépôt privé : les tests de l'extension, lancés contre un checkout du dépôt Community à la
+   version minimale supportée.
+4. `docs/licence.md`, le README et ce document décrivent le déploiement du § 5.
+
+## 7. Tests
+
+Ce dépôt :
+
+- `portal/tests/test_extensions.py` : chargeur (désactivé, absent, paquet factice, paquet cassé),
+  Community pure (aucun fichier suivi dans `pro/`, routes et menu Pro absents, carte de statut),
+  `test_community_auth_without_user_store` : compte d'amorçage seul.
+- `portal/tests/test_license.py` : `pro_required` répond 402 quand `LICENSE_ENFORCE=true` et que
+  la licence ne couvre pas la fonction.
+- `portal/tests/test_csp.py` : si un clone du dépôt privé est présent dans `pro/`, ses templates
+  suivent les mêmes règles CSP (nonce, pas de gestionnaire inline).
+- Les tests du portail forcent `OCELLANE_PRO=off` (`conftest.py`) : ils testent l'édition
+  Community même quand le dépôt privé est cloné dans `pro/`.
+
+Dépôt privé : magasin de comptes (création, rôles, garde-fous, journal), routes IA, rapports,
+conformité, bridage 402 sur les routes réelles, `ruff`.

@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Dépendances applicatives — Ocellane{% endblock %}
+{% block page_title %}Dépendances applicatives{% endblock %}
+
+{# Styles : section 11.3b « Carte des dépendances applicatives » de static/css/style.css #}
+
+{% block topbar_actions %}
+{# Fenêtre = plage globale (sélecteur topbar), en jours entiers : min 24 h #}
+<span class="badge bg-dark" title="Fenêtre d'analyse (plage globale, min 24 h)">
+  <i class="bi bi-calendar3 me-1"></i>{{ range_days }} j{% if range_hours < 24 %} <span class="text-dim">· min 24 h</span>{% endif %}
+</span>
+{% endblock %}
+
+{% block content %}
+
+<p class="text-muted small mb-3">
+  Qui parle à qui : flux applicatifs agrégés depuis Zeek conn.log, labellisés par le
+  dictionnaire applicatif SNI quand la destination est reconnue. Distinct de la
+  topologie L2/L3 (<a href="{{ url_for('topology') }}">/topology</a>) et du graphe
+  sécurité (<a href="{{ url_for('graph') }}">/graph</a>).
+</p>
+
+<div class="card mb-3">
+  <div class="card-body py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div id="depmap-legend">
+      <span><span class="swatch swatch-internal"></span>Interne</span>
+      <span><span class="swatch swatch-app"></span>Externe (app reconnue)</span>
+      <span><span class="swatch swatch-unknown"></span>Externe (non catalogué)</span>
+      <span>Épaisseur du lien = volume (octets)</span>
+    </div>
+    <span class="text-muted small"><b id="depmap-stat-nodes">—</b> nœuds · <b id="depmap-stat-edges">—</b> liens</span>
+  </div>
+</div>
+
+<div id="depmap-wrap" class="card">
+  <svg id="depmap-svg"></svg>
+  <div id="depmap-overlay">
+    <span class="spinner-border spinner-border-sm"></span>
+    <span>Chargement…</span>
+  </div>
+  <div class="depmap-tooltip" id="depmap-tooltip"></div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/d3/d3.min.js') }}"></script>
+<script nonce="{{ csp_nonce }}">
+(function () {
+  var TH       = NW.chartTheme();   /* couleurs de nœuds = tokens du design system (thème clair inclus) */
+  var svg      = d3.select('#depmap-svg');
+  var overlay  = document.getElementById('depmap-overlay');
+  var tooltip  = document.getElementById('depmap-tooltip');
+  var wrap     = document.getElementById('depmap-wrap');
+  var days     = {{ range_days }};   /* plage globale (jours entiers) */
+  var simulation, gLinks, gNodes;
+
+  function esc(s) {
+    if (s === null || s === undefined) return '';
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function currentHostgroup() {
+    var sel = document.getElementById('hostgroup-filter');
+    return sel && sel.value ? sel.value : '';
+  }
+
+  function nodeColor(d) {
+    if (d.internal) return TH.accent;
+    return d.category ? TH.warn : TH.tick;
+  }
+
+  function load() {
+    overlay.classList.remove('hidden');
+    overlay.querySelector('span:last-child').textContent = 'Chargement…';
+    var url = '/api/app-map?days=' + days;
+    var hg = currentHostgroup();
+    if (hg) url += '&hostgroup=' + encodeURIComponent(hg);
+
+    fetch(url)
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(render)
+      .catch(function () {
+        overlay.querySelector('span:last-child').textContent = 'Erreur de chargement — Elasticsearch non joignable ?';
+      });
+  }
+
+  function render(data) {
+    var nodes = (data.nodes || []).map(function (n) { return Object.assign({}, n); });
+    var links = (data.edges || []).map(function (e) { return Object.assign({}, e); });
+
+    document.getElementById('depmap-stat-nodes').textContent = nodes.length;
+    document.getElementById('depmap-stat-edges').textContent = links.length;
+
+    if (!nodes.length) {
+      overlay.querySelector('span:last-child').textContent = 'Aucun flux sur cette période.';
+      svg.selectAll('*').remove();
+      return;
+    }
+    overlay.classList.add('hidden');
+
+    var W = wrap.clientWidth, H = wrap.clientHeight;
+    svg.attr('viewBox', [0, 0, W, H]).selectAll('*').remove();
+    var g = svg.append('g');
+    svg.call(d3.zoom().scaleExtent([.2, 4]).on('zoom', function (ev) { g.attr('transform', ev.transform); }));
+
+    var maxBytes = d3.max(links, function (l) { return l.bytes; }) || 1;
+    var wScale = d3.scaleLinear().domain([0, maxBytes]).range([1, 8]);
+    var maxNodeBytes = d3.max(nodes, function (n) { return n.bytes; }) || 1;
+    var rScale = d3.scaleSqrt().domain([0, maxNodeBytes]).range([5, 22]);
+
+    simulation = d3.forceSimulation(nodes)
+      .force('link', d3.forceLink(links).id(function (d) { return d.id; }).distance(90))
+      .force('charge', d3.forceManyBody().strength(-180))
+      .force('center', d3.forceCenter(W / 2, H / 2))
+      .force('collision', d3.forceCollide().radius(function (d) { return rScale(d.bytes) + 8; }));
+
+    gLinks = g.append('g').selectAll('path')
+      .data(links).enter().append('path')
+      .attr('class', 'depmap-link')
+      .attr('stroke-width', function (d) { return wScale(d.bytes); });
+
+    gNodes = g.append('g').selectAll('g')
+      .data(nodes).enter().append('g')
+      .attr('class', 'depmap-node')
+      .call(d3.drag()
+        .on('start', function (ev, d) { if (!ev.active) simulation.alphaTarget(.3).restart(); d.fx = d.x; d.fy = d.y; })
+        .on('drag',  function (ev, d) { d.fx = ev.x; d.fy = ev.y; })
+        .on('end',   function (ev, d) { if (!ev.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; }));
+
+    gNodes.append('circle')
+      .attr('r', function (d) { return rScale(d.bytes); })
+      .attr('fill', nodeColor);
+
+    gNodes.append('text')
+      .attr('dy', function (d) { return rScale(d.bytes) + 12; })
+      .attr('text-anchor', 'middle')
+      .text(function (d) { return d.label.length > 18 ? d.label.slice(0, 17) + '…' : d.label; });
+
+    gNodes
+      .on('mouseenter', function (ev, d) {
+        tooltip.style.display = 'block';
+        tooltip.innerHTML = '<b>' + esc(d.label) + '</b><br>'
+          + (d.id !== d.label ? esc(d.id) + '<br>' : '')
+          + (d.category ? esc(d.category) + '<br>' : '')
+          + NW.fmtBytes(d.bytes) + ' échangés';
+      })
+      .on('mousemove', function (ev) {
+        tooltip.style.left = (ev.offsetX + 16) + 'px';
+        tooltip.style.top  = (ev.offsetY + 8) + 'px';
+      })
+      .on('mouseleave', function () { tooltip.style.display = 'none'; })
+      .on('click', function (ev, d) { highlight(d.id); });
+
+    svg.on('click', function (ev) { if (ev.target === svg.node()) clearHighlight(); });
+
+    simulation.on('tick', function () {
+      gLinks.attr('d', function (d) {
+        return 'M' + d.source.x + ',' + d.source.y + 'L' + d.target.x + ',' + d.target.y;
+      });
+      gNodes.attr('transform', function (d) { return 'translate(' + d.x + ',' + d.y + ')'; });
+    });
+  }
+
+  function highlight(id) {
+    var connected = new Set([id]);
+    gLinks.each(function (d) {
+      if (d.source.id === id) connected.add(d.target.id);
+      if (d.target.id === id) connected.add(d.source.id);
+    });
+    gNodes.classed('dim', function (d) { return !connected.has(d.id); });
+    gLinks.classed('dim', function (d) { return d.source.id !== id && d.target.id !== id; });
+  }
+
+  function clearHighlight() {
+    gNodes.classed('dim', false);
+    gLinks.classed('dim', false);
+  }
+
+  window.addEventListener('resize', function () { if (simulation) load(); });
+
+  load();
+})();
+</script>
+{% endblock %}

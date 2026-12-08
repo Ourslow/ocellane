@@ -1,0 +1,74 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: http://ocellane-prometheus:9090
+    isDefault: false
+    jsonData:
+      timeInterval: "15s"
+    editable: true
+
+  - name: Zeek-ES
+    type: elasticsearch
+    uid: zeek-es
+    access: proxy
+    url: http://elasticsearch:9200
+    database: "zeek-*"
+    isDefault: true
+    jsonData:
+      timeField: "@timestamp"
+      esVersion: "8.0.0"
+      logMessageField: message
+      logLevelField: fields.level
+    editable: true
+
+  - name: Snort-ES
+    type: elasticsearch
+    uid: snort-es
+    access: proxy
+    url: http://elasticsearch:9200
+    database: "snort-*"
+    isDefault: false
+    jsonData:
+      timeField: "@timestamp"
+      esVersion: "8.0.0"
+    editable: true
+
+  - name: Suricata-ES
+    type: elasticsearch
+    uid: suricata-es
+    access: proxy
+    url: http://elasticsearch:9200
+    database: "suricata-*"
+    isDefault: false
+    jsonData:
+      timeField: "@timestamp"
+      esVersion: "8.0.0"
+    editable: true
+
+  - name: Beacons-ES
+    type: elasticsearch
+    uid: beacons-es
+    access: proxy
+    url: http://elasticsearch:9200
+    database: "ocellane-beacons-*"
+    isDefault: false
+    jsonData:
+      timeField: "@timestamp"
+      esVersion: "8.0.0"
+    editable: true
+
+  - name: AutoBlock-ES
+    type: elasticsearch
+    uid: autoblock-es
+    access: proxy
+    url: http://elasticsearch:9200
+    database: "ocellane-autoblock-*"
+    isDefault: false
+    jsonData:
+      timeField: "@timestamp"
+      esVersion: "8.0.0"
+    editable: true

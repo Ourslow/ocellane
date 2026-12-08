@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>500 — Ocellane</title>
+  <link href="{{ url_for('static', filename='vendor/fonts/fonts.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="err-body">
+  <div class="err-wrap">
+    <div class="err-code crit">500</div>
+    <div class="err-icon crit"><i class="bi bi-exclamation-octagon"></i></div>
+    <div class="err-title">Erreur interne du serveur</div>
+    <div class="err-sub">
+      Une erreur inattendue s'est produite côté serveur.<br>
+      Vérifiez que la stack Docker est opérationnelle.
+    </div>
+    <a href="/" class="btn-home"><i class="bi bi-grid-1x2"></i>Dashboard</a>
+    <button data-action="back" class="btn-retry"><i class="bi bi-arrow-counterclockwise"></i>Retour</button>
+  </div>
+  <script nonce="{{ csp_nonce }}">
+    document.querySelector('[data-action="back"]').addEventListener('click', function () { history.back(); });
+  </script>
+</body>
+</html>

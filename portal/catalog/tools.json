@@ -1,0 +1,119 @@
+[
+  {
+    "id": "ocellane",
+    "name": "Ocellane v2",
+    "type": "open-source",
+    "category": "NPM / IDS",
+    "description": "Stack d'observabilité réseau multi-moteurs : Zeek + Snort 3 + Suricata 7 + Elasticsearch + Grafana. Détection comportementale, JA3/HASSH, MITRE ATT&CK.",
+    "logo": "🔭",
+    "version": "2.0",
+    "license": "AGPL v3",
+    "repo": "https://github.com/Ourslow/ocellane",
+    "deployable": true,
+    "template_vmid": null,
+    "ram_gb": 8,
+    "cpu": 4,
+    "disk_gb": 60,
+    "tags": "ocellane,ids,npm,open-source",
+    "features": [
+      "Zeek 6.2 — analyse protocolaire + JA3/HASSH",
+      "Snort 3.3.5 — IDS par signatures + MITRE",
+      "Suricata 7 — IDS/IPS + ET Open + MITRE",
+      "11 dashboards Grafana auto-provisionnés",
+      "Détection beaconing C2",
+      "Réponse automatique iptables (AutoBlock)"
+    ]
+  },
+  {
+    "id": "security-onion",
+    "name": "Security Onion",
+    "type": "open-source",
+    "category": "SIEM / IDS",
+    "description": "Distribution Linux dédiée à la détection d'intrusion et à l'analyse réseau. Intègre Suricata, Zeek, Elastic Stack et une interface web complète.",
+    "logo": "🧅",
+    "version": "2.4",
+    "license": "GPL v2",
+    "repo": "https://github.com/Security-Onion-Solutions/securityonion",
+    "deployable": true,
+    "template_vmid": null,
+    "ram_gb": 16,
+    "cpu": 4,
+    "disk_gb": 200,
+    "tags": "siem,ids,open-source",
+    "features": [
+      "Suricata + Zeek intégrés",
+      "Elastic Stack (SIEM)",
+      "TheHive + Cortex (gestion d'incidents)",
+      "Interface web SOC Manager"
+    ]
+  },
+  {
+    "id": "wazuh",
+    "name": "Wazuh",
+    "type": "open-source",
+    "category": "SIEM / EDR",
+    "description": "SIEM open-source avec détection d'intrusion host-based (HIDS), analyse de logs, conformité (PCI-DSS, HIPAA) et réponse aux incidents.",
+    "logo": "🛡️",
+    "version": "4.7",
+    "license": "GPL v2",
+    "repo": "https://github.com/wazuh/wazuh",
+    "deployable": true,
+    "template_vmid": null,
+    "ram_gb": 8,
+    "cpu": 4,
+    "disk_gb": 100,
+    "tags": "siem,hids,open-source",
+    "features": [
+      "HIDS (agents sur les endpoints)",
+      "Analyse de logs centralisée",
+      "Conformité PCI-DSS, HIPAA, GDPR",
+      "Dashboard Kibana intégré"
+    ]
+  },
+  {
+    "id": "ntop",
+    "name": "ntopng",
+    "type": "open-source",
+    "category": "NPM / Flux",
+    "description": "Analyse de trafic réseau en temps réel façon NPM commercial, 100% open-source et gratuit.",
+    "logo": "📈",
+    "version": "5.x",
+    "license": "GPL v3",
+    "repo": "https://github.com/ntop/ntopng",
+    "deployable": true,
+    "template_vmid": null,
+    "ram_gb": 4,
+    "cpu": 2,
+    "disk_gb": 50,
+    "tags": "npm,flux,open-source",
+    "features": [
+      "Analyse de trafic temps réel (libpcap/PF_RING)",
+      "Support NetFlow/sFlow/IPFIX natif",
+      "Historique et alerting configurable",
+      "API REST pour intégration externe"
+    ]
+  },
+  {
+    "id": "kali-tcpreplay",
+    "name": "Kali — Générateur de trafic (TCP Replay)",
+    "type": "open-source",
+    "category": "Génération de trafic",
+    "description": "VM Kali dédiée au rejeu de PCAP (tcpreplay) et à la génération de trafic de test, pilotable depuis le catalogue.",
+    "logo": "🐉",
+    "version": "2024.x",
+    "license": "GPL",
+    "repo": null,
+    "deployable": true,
+    "template_vmid": null,
+    "ram_gb": 4,
+    "cpu": 2,
+    "disk_gb": 40,
+    "tags": "generation-trafic,formation,open-source",
+    "features": [
+      "tcpreplay / tcpprep — rejeu de PCAP vers une interface",
+      "tcpdump — capture pour constituer sa propre bibliothèque de PCAP",
+      "Scripts Python de génération de trafic (scapy)",
+      "Déconnectable du réseau entreprise — usage formation sans risque"
+    ]
+  }
+]

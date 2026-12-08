@@ -1,0 +1,496 @@
+apiVersion: 1
+
+# Règles d'alerte Grafana (unified alerting), provisionnées au démarrage.
+#
+# Forme de chaque règle : requête (A) → réduction en une valeur (reduce) → seuil
+# (threshold, champ `expression` obligatoire : sans lui Grafana rejette la règle
+# « no variable specified to reference » et elle reste en erreur sans jamais évaluer).
+#
+# Vérifier après modification : Grafana → Alerting → Alert rules, colonne Health = ok,
+# ou GET /api/prometheus/grafana/api/v1/rules.
+#
+# Blocage automatique : aucune règle ne déclenche AutoBlock par défaut. Voir la route
+# `autoblock = "true"` de notification_policies.yaml et docs/alerts.md.
+
+groups:
+  - orgId: 1
+    name: VM Health
+    folder: Ocellane
+    interval: 1m
+    rules:
+      - uid: ocellane-cpu-critical
+        title: "CPU > 90%"
+        condition: C
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle",instance="ocellane-vm"}[2m])) * 100)
+              instant: true
+              range: false
+          - refId: B
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              reducer: last
+              expression: A
+              settings: { mode: dropNN }
+          - refId: C
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { params: [90], type: gt }
+        noDataState: NoData
+        execErrState: Error
+        for: 2m
+        labels:
+          severity: critical
+          team: ocellane
+        annotations:
+          summary: "CPU critique sur ocellane-vm"
+          description: "Le CPU dépasse 90% depuis plus de 2 minutes."
+          value: "{{ if $values.B }}{{ $values.B.Value | printf \"%.1f\" }}{{ end }}%"
+
+      - uid: ocellane-memory-critical
+        title: "RAM > 90%"
+        condition: C
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 100 * (1 - (node_memory_MemAvailable_bytes{instance="ocellane-vm"} / node_memory_MemTotal_bytes{instance="ocellane-vm"}))
+              instant: true
+              range: false
+          - refId: B
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              reducer: last
+              expression: A
+              settings: { mode: dropNN }
+          - refId: C
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { params: [90], type: gt }
+        noDataState: NoData
+        execErrState: Error
+        for: 2m
+        labels:
+          severity: critical
+          team: ocellane
+        annotations:
+          summary: "RAM critique sur ocellane-vm"
+          description: "La mémoire dépasse 90% depuis plus de 2 minutes."
+          value: "{{ if $values.B }}{{ $values.B.Value | printf \"%.1f\" }}{{ end }}%"
+
+      - uid: ocellane-disk-warning
+        title: "Disk / > 85%"
+        condition: C
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 100 - (node_filesystem_avail_bytes{instance="ocellane-vm",mountpoint="/",fstype!="tmpfs"} / node_filesystem_size_bytes{instance="ocellane-vm",mountpoint="/",fstype!="tmpfs"} * 100)
+              instant: true
+              range: false
+          - refId: B
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              reducer: last
+              expression: A
+              settings: { mode: dropNN }
+          - refId: C
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { params: [85], type: gt }
+        noDataState: NoData
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+          team: ocellane
+        annotations:
+          summary: "Disque / bientôt plein sur ocellane-vm"
+          description: "Le disque racine dépasse 85% d'utilisation."
+          value: "{{ if $values.B }}{{ $values.B.Value | printf \"%.1f\" }}{{ end }}%"
+
+  - orgId: 1
+    name: IDS Alerts
+    folder: Ocellane
+    interval: 1m
+    rules:
+      # Moyenne par minute sur 5 min (et non la dernière minute, toujours incomplète).
+      - uid: ocellane-suricata-spike
+        title: "Suricata — Pic d'alertes (> 50/min)"
+        condition: C
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: suricata-es
+            model:
+              refId: A
+              query: "event_type:alert"
+              timeField: "@timestamp"
+              metrics:
+                - id: "1"
+                  type: count
+              bucketAggs:
+                - id: "2"
+                  type: date_histogram
+                  field: "@timestamp"
+                  settings: { interval: "1m", min_doc_count: "0" }
+          - refId: B
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              reducer: mean
+              expression: A
+              settings: { mode: dropNN }
+          - refId: C
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { params: [50], type: gt }
+        noDataState: OK
+        execErrState: Error
+        for: 2m
+        labels:
+          severity: warning
+          team: ocellane
+          engine: suricata
+        annotations:
+          summary: "Pic d'alertes Suricata"
+          description: "Suricata génère plus de 50 alertes par minute en moyenne sur 5 minutes — possible attaque en cours."
+          value: "{{ if $values.B }}{{ $values.B.Value | printf \"%.0f\" }}{{ end }} alertes/min"
+
+      # Ratio dernier pas de 5 min / moyenne de l'heure. Plancher de 200 connexions par pas :
+      # sur un réseau au repos, passer de 1 à 4 connexions n'est pas une anomalie.
+      - uid: ocellane-zeek-volume-anomaly
+        title: "Trafic réseau — Anomalie de volume (3x baseline)"
+        condition: E
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: zeek-es
+            model:
+              refId: A
+              query: "orig_bytes:*"
+              timeField: "@timestamp"
+              metrics:
+                - id: "1"
+                  type: count
+              bucketAggs:
+                - id: "2"
+                  type: date_histogram
+                  field: "@timestamp"
+                  settings: { interval: "5m", min_doc_count: "0" }
+          - refId: B
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              reducer: last
+              expression: A
+              settings: { mode: dropNN }
+          - refId: C
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: reduce
+              reducer: mean
+              expression: A
+              settings: { mode: dropNN }
+          - refId: D
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: D
+              type: math
+              expression: "($B > 200) * ($B / $C)"
+          - refId: E
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: E
+              type: threshold
+              expression: D
+              conditions:
+                - evaluator: { params: [3], type: gt }
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+          team: ocellane
+        annotations:
+          summary: "Anomalie de volume réseau détectée"
+          description: "Le trafic réseau (Zeek conn) est 3x supérieur à la moyenne de la dernière heure — possible scan, exfiltration ou DDoS."
+          value: "Ratio: {{ if $values.D }}{{ $values.D.Value | printf \"%.1f\" }}{{ end }}x la baseline"
+
+  - orgId: 1
+    name: Zeek Notices
+    folder: Ocellane
+    interval: 1m
+    rules:
+      # Notices Zeek (notice.log, index zeek-*) : jusqu'ici consultées seulement dans le portail,
+      # aucune alerte Grafana ne les relayait.
+      - uid: ocellane-zeek-portscan
+        title: "Zeek — Scan de ports"
+        condition: C
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: zeek-es
+            model:
+              refId: A
+              query: "note.keyword:\"PortScan::Port_Scan_Detected\""
+              timeField: "@timestamp"
+              metrics:
+                - id: "1"
+                  type: count
+              bucketAggs:
+                - id: "2"
+                  type: date_histogram
+                  field: "@timestamp"
+                  settings: { interval: "5m", min_doc_count: "0" }
+          - refId: B
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              reducer: sum
+              expression: A
+              settings: { mode: dropNN }
+          - refId: C
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { params: [0], type: gt }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: warning
+          team: ocellane
+          engine: zeek
+        annotations:
+          summary: "Scan de ports détecté"
+          description: "Une adresse a contacté plus de 50 ports distincts en 60 s (script Zeek port-scan-detect). Détail : portail, page Alertes ou Conformité."
+          value: "{{ if $values.B }}{{ $values.B.Value | printf \"%.0f\" }}{{ end }} notice(s)"
+
+      # Seuil de 10 notices / 10 min : un nom à forte entropie isolé est courant (CDN, télémétrie).
+      - uid: ocellane-zeek-dga
+        title: "Zeek — Domaines DNS à forte entropie"
+        condition: C
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: zeek-es
+            model:
+              refId: A
+              query: "note.keyword:\"DNSEntropy::High_Entropy_DNS\""
+              timeField: "@timestamp"
+              metrics:
+                - id: "1"
+                  type: count
+              bucketAggs:
+                - id: "2"
+                  type: date_histogram
+                  field: "@timestamp"
+                  settings: { interval: "10m", min_doc_count: "0" }
+          - refId: B
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              reducer: sum
+              expression: A
+              settings: { mode: dropNN }
+          - refId: C
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { params: [10], type: gt }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: warning
+          team: ocellane
+          engine: zeek
+        annotations:
+          summary: "Rafale de domaines DNS suspects"
+          description: "Plus de 10 requêtes DNS à forte entropie en 10 minutes (script Zeek dns-entropy) — possible algorithme de génération de domaines. Un nom isolé n'alerte pas (noms techniques de CDN)."
+          value: "{{ if $values.B }}{{ $values.B.Value | printf \"%.0f\" }}{{ end }} notice(s)"
+
+      - uid: ocellane-zeek-lateral
+        title: "Zeek — Mouvement latéral"
+        condition: C
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: zeek-es
+            model:
+              refId: A
+              query: "note.keyword:\"LateralMovement::Lateral_SMB_Access\" OR note.keyword:\"LateralMovement::Lateral_RDP_Access\" OR note.keyword:\"LateralMovement::Lateral_DCE_RPC_Access\" OR note.keyword:\"LateralMovement::Lateral_WinRM_Access\""
+              timeField: "@timestamp"
+              metrics:
+                - id: "1"
+                  type: count
+              bucketAggs:
+                - id: "2"
+                  type: date_histogram
+                  field: "@timestamp"
+                  settings: { interval: "5m", min_doc_count: "0" }
+          - refId: B
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              reducer: sum
+              expression: A
+              settings: { mode: dropNN }
+          - refId: C
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { params: [0], type: gt }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: critical
+          team: ocellane
+          engine: zeek
+        annotations:
+          summary: "Mouvement latéral possible"
+          description: "Un poste interne a ouvert des sessions SMB, RDP, DCE/RPC ou WinRM vers plusieurs hôtes internes en 5 minutes (script Zeek lateral-movement-detect)."
+          value: "{{ if $values.B }}{{ $values.B.Value | printf \"%.0f\" }}{{ end }} notice(s)"
+
+      - uid: ocellane-zeek-cert
+        title: "Zeek — Certificat TLS expiré ou proche de l'expiration"
+        condition: C
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: zeek-es
+            model:
+              refId: A
+              query: "note.keyword:\"SSL::Certificate_Expired\" OR note.keyword:\"SSL::Certificate_Expires_Soon\""
+              timeField: "@timestamp"
+              metrics:
+                - id: "1"
+                  type: count
+              bucketAggs:
+                - id: "2"
+                  type: date_histogram
+                  field: "@timestamp"
+                  settings: { interval: "15m", min_doc_count: "0" }
+          - refId: B
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              reducer: sum
+              expression: A
+              settings: { mode: dropNN }
+          - refId: C
+            queryType: ""
+            relativeTimeRange: { from: 0, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { params: [0], type: gt }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: warning
+          team: ocellane
+          engine: zeek
+        annotations:
+          summary: "Certificat TLS expiré ou bientôt expiré"
+          description: "Zeek a vu un certificat expiré ou à moins de 30 jours de l'expiration (policy expiring-certs). Détail : portail, page Certificats."
+          value: "{{ if $values.B }}{{ $values.B.Value | printf \"%.0f\" }}{{ end }} notice(s)"

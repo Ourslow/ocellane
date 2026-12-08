@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="fr" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script nonce="{{ csp_nonce }}">
+    /* Applique le thème sauvegardé avant le rendu CSS — évite un flash du
+       mauvais thème (sombre par défaut si aucune préférence enregistrée). */
+    (function () {
+      try {
+        var t = localStorage.getItem("nw_theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-bs-theme", t);
+        /* Sidebar en mode rail : appliqué avant le premier rendu (pas de saut de layout) */
+        if (localStorage.getItem("nw_nav_rail") === "1") {
+          document.addEventListener("DOMContentLoaded", function () { document.body.classList.add("nav-rail"); }, { once: true });
+          document.documentElement.classList.add("nav-rail-pending");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <title>{% block title %}Ocellane{% endblock %}</title>
+
+  {# Favicon — copie de brand/favicon.svg #}
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+
+  {# Assets vendorés (portal/static/vendor) — aucun CDN : fonctionne en labo
+     isolé, pas de FOUT sur les fontes, cache navigateur long. #}
+  <link href="{{ url_for('static', filename='vendor/fonts/fonts.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<div class="d-flex">
+  <!-- Barre latérale — sections repliables (NW.initNavSections : la section de
+       la page active reste ouverte, préférence en localStorage) -->
+  <nav class="sidebar d-flex flex-column p-3">
+{# Entrées de menu fournies par l'extension Pro (ocellane.extensions) #}
+{% macro ext_nav_items(section) -%}
+{% for item in ext_nav.get(section, []) if not item.admin_only or (current_user.is_authenticated and current_user.role == 'admin') %}
+      <li class="nav-item">
+        <a href="{{ url_for(item.endpoint) }}" class="nav-link {% if request.endpoint == item.endpoint %}active{% endif %}"{% if item.blank %} target="_blank"{% endif %}>
+          <i class="bi {{ item.icon }}"></i> <span{% if item.i18n %} data-i18n="{{ item.i18n }}"{% endif %}>{{ item.label }}</span>
+        </a>
+      </li>
+{% endfor %}
+{%- endmacro %}
+    <a href="{{ url_for('dashboard') }}" class="sidebar-brand">
+      <span class="brand-mark"><img src="{{ url_for('static', filename='img/logo-mark.svg') }}" alt="" width="36" height="36"></span>
+      <span class="brand-text">
+        <span class="brand-name">Ocellane</span>
+        <span class="brand-tag d-block" data-i18n="brand_tag">Observabilité réseau</span>
+      </span>
+    </a>
+
+    {# ── Observabilité (NPM) ── #}
+    <div class="nav-section" data-bs-toggle="collapse" data-bs-target="#nav-sec-obs"
+         role="button" aria-expanded="true" aria-controls="nav-sec-obs">
+      <span data-i18n="nav_observability">Observabilité</span>
+      <i class="bi bi-chevron-down nav-section-caret"></i>
+    </div>
+    <ul class="nav nav-pills flex-column gap-1 collapse show" id="nav-sec-obs">
+      <li class="nav-item">
+        <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+          <i class="bi bi-grid-1x2"></i> <span data-i18n="nav_dashboard">Dashboard</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('custom_dashboard_page') }}" class="nav-link {% if request.endpoint == 'custom_dashboard_page' %}active{% endif %}">
+          <i class="bi bi-grid-3x2-gap-fill"></i> <span data-i18n="nav_custom_dashboard">Tableau personnalisé</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('flows') }}" class="nav-link {% if request.endpoint == 'flows' %}active{% endif %}">
+          <i class="bi bi-diagram-3"></i> <span data-i18n="nav_flows">Flux & performance</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('applications_page') }}" class="nav-link {% if request.endpoint == 'applications_page' %}active{% endif %}">
+          <i class="bi bi-window-stack"></i> <span data-i18n="nav_applications">Applications</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('app_map_page') }}" class="nav-link {% if request.endpoint == 'app_map_page' %}active{% endif %}">
+          <i class="bi bi-diagram-3-fill"></i> <span data-i18n="nav_app_map">Dépendances</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('pcap_analysis_page') }}" class="nav-link {% if request.endpoint == 'pcap_analysis_page' %}active{% endif %}">
+          <i class="bi bi-file-earmark-binary-fill"></i> <span data-i18n="page_pcap_analysis">Analyse PCAP</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('topology') }}" class="nav-link {% if request.endpoint == 'topology' %}active{% endif %}">
+          <i class="bi bi-diagram-2-fill"></i> <span data-i18n="nav_topology">Topologie</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('hostgroups_page') }}" class="nav-link {% if request.endpoint in ['hostgroups_page', 'hostgroup_dashboard'] %}active{% endif %}">
+          <i class="bi bi-collection"></i> <span data-i18n="nav_hostgroups">Hostgroups</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('sla') }}" class="nav-link {% if request.endpoint == 'sla' %}active{% endif %}">
+          <i class="bi bi-patch-check"></i> <span data-i18n="nav_sla">SLA</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('thresholds_page') }}" class="nav-link {% if request.endpoint == 'thresholds_page' %}active{% endif %}">
+          <i class="bi bi-bell"></i> <span data-i18n="nav_thresholds">Seuils</span>
+        </a>
+      </li>
+{{ ext_nav_items('obs') }}
+    </ul>
+
+    {# ── Sécurité (NDR) ── #}
+    <div class="nav-section" data-bs-toggle="collapse" data-bs-target="#nav-sec-sec"
+         role="button" aria-expanded="true" aria-controls="nav-sec-sec">
+      <span data-i18n="nav_security">Sécurité</span>
+      <i class="bi bi-chevron-down nav-section-caret"></i>
+    </div>
+    <ul class="nav nav-pills flex-column gap-1 collapse show" id="nav-sec-sec">
+      <li class="nav-item">
+        <a href="{{ url_for('alerts') }}" class="nav-link {% if request.endpoint in ['alerts', 'alerts_export_csv'] %}active{% endif %}">
+          <i class="bi bi-shield-exclamation"></i> <span data-i18n="nav_alerts">Alertes IDS</span>
+          <span class="nav-alert-badge" id="nav-alert-badge" style="display:none"></span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('incidents') }}" class="nav-link {% if request.endpoint in ['incidents', 'ip_detail'] %}active{% endif %}">
+          <i class="bi bi-layers"></i> <span data-i18n="nav_incidents">Incidents</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('zeek_logs') }}" class="nav-link {% if request.endpoint == 'zeek_logs' %}active{% endif %}">
+          <i class="bi bi-file-earmark-binary"></i> <span data-i18n="nav_zeek">Analyse Zeek</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('graph') }}" class="nav-link {% if request.endpoint == 'graph' %}active{% endif %}">
+          <i class="bi bi-bezier2"></i> <span data-i18n="nav_graph">Graphe IOC</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('geomap') }}" class="nav-link {% if request.endpoint == 'geomap' %}active{% endif %}">
+          <i class="bi bi-globe"></i> <span data-i18n="nav_geomap">Carte GeoIP</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('audit') }}" class="nav-link {% if request.endpoint == 'audit' %}active{% endif %}">
+          <i class="bi bi-clipboard2-data"></i> <span data-i18n="nav_audit">Audit réseau</span>
+        </a>
+      </li>
+{{ ext_nav_items('sec') }}
+    </ul>
+
+    {# ── Rapports ── #}
+    <div class="nav-section" data-bs-toggle="collapse" data-bs-target="#nav-sec-report"
+         role="button" aria-expanded="true" aria-controls="nav-sec-report">
+      <span data-i18n="nav_report_sec">Rapports</span>
+      <i class="bi bi-chevron-down nav-section-caret"></i>
+    </div>
+    <ul class="nav nav-pills flex-column gap-1 collapse show" id="nav-sec-report">
+      <li class="nav-item">
+        <a href="{{ url_for('exec_page') }}" class="nav-link {% if request.endpoint == 'exec_page' %}active{% endif %}">
+          <i class="bi bi-speedometer2"></i> <span data-i18n="nav_exec">Dashboard Exec</span>
+        </a>
+      </li>
+{{ ext_nav_items('report') }}
+      <li class="nav-item">
+        <a href="{{ url_for('report') }}" class="nav-link" target="_blank">
+          <i class="bi bi-file-earmark-text"></i> <span data-i18n="nav_report">Rapport exécutif</span>
+          <i class="bi bi-box-arrow-up-right ms-auto" style="font-size:.65rem;opacity:.5"></i>
+        </a>
+      </li>
+    </ul>
+
+    {# ── Projet & infra (replié par défaut) ── #}
+    <div class="nav-section" data-bs-toggle="collapse" data-bs-target="#nav-sec-infra" data-default="closed"
+         role="button" aria-expanded="false" aria-controls="nav-sec-infra">
+      <span data-i18n="nav_project">Projet & infra</span>
+      <i class="bi bi-chevron-down nav-section-caret"></i>
+    </div>
+    <ul class="nav nav-pills flex-column gap-1 collapse" id="nav-sec-infra">
+      <li class="nav-item">
+        <a href="{{ url_for('status') }}" class="nav-link {% if request.endpoint == 'status' %}active{% endif %}">
+          <i class="bi bi-activity"></i> <span data-i18n="nav_status">Statut services</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ grafana_url | browser_url }}" target="_blank" class="nav-link">
+          <i class="bi bi-bar-chart-fill"></i> <span>Grafana</span>
+          <i class="bi bi-box-arrow-up-right ms-auto" style="font-size:.65rem;opacity:.5"></i>
+        </a>
+      </li>
+      {# Outils complémentaires — liens externes, affichés si l'URL est configurée #}
+      {% for key, label, icon in [('kibana','Kibana','bi-search'), ('ntopng','ntopng','bi-pie-chart'), ('arkime','Arkime','bi-hdd-stack-fill'), ('netbox','NetBox','bi-diagram-3')] %}
+      {% if tool_urls[key] %}
+      <li class="nav-item">
+        <a href="{{ tool_urls[key] | browser_url }}" target="_blank" class="nav-link">
+          <i class="bi {{ icon }}"></i> <span>{{ label }}</span>
+          <i class="bi bi-box-arrow-up-right ms-auto" style="font-size:.65rem;opacity:.5"></i>
+        </a>
+      </li>
+      {% endif %}
+      {% endfor %}
+      <li class="nav-item">
+        <a href="{{ url_for('vms') }}" class="nav-link {% if request.endpoint == 'vms' %}active{% endif %}">
+          <i class="bi bi-hdd-stack"></i> <span data-i18n="nav_vms">Machines virtuelles</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('catalog') }}" class="nav-link {% if request.endpoint in ['catalog','tool_detail','deploy'] %}active{% endif %}">
+          <i class="bi bi-grid-3x3-gap"></i> <span data-i18n="nav_catalog">Catalogue outils</span>
+        </a>
+      </li>
+      {% if compare_enabled %}
+      <li class="nav-item">
+        <a href="{{ url_for('compare') }}" class="nav-link {% if request.endpoint == 'compare' %}active{% endif %}">
+          <i class="bi bi-bar-chart-steps"></i> <span data-i18n="nav_compare">Comparaison</span>
+        </a>
+      </li>
+      {% endif %}
+      {% if current_user.is_authenticated and current_user.role == 'admin' %}
+      <li class="nav-item">
+        <a href="{{ url_for('admin_license') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('admin_license') %}active{% endif %}">
+          <i class="bi bi-award"></i> <span data-i18n="nav_license">Licence</span>
+        </a>
+      </li>
+      {% endif %}
+{{ ext_nav_items('infra') }}
+    </ul>
+
+    <div class="mt-auto sidebar-footer">
+      <span class="sidebar-footer-host" title="{{ proxmox_host or '' }}">
+        <i class="bi bi-hdd-network me-1"></i>{{ proxmox_host if proxmox_host is defined and proxmox_host else '—' }}
+      </span>
+      <button class="nav-rail-btn" id="nav-rail-toggle" title="Réduire / étendre le menu">
+        <i class="bi bi-chevron-double-left"></i>
+      </button>
+    </div>
+  </nav>
+
+  <div class="nav-backdrop" id="nav-backdrop"></div>
+
+  <!-- Contenu principal -->
+  <main class="main-content flex-grow-1">
+    <div class="topbar d-flex align-items-center justify-content-between px-4">
+      <button class="nav-burger me-2" id="nav-burger" title="Menu" aria-label="Ouvrir le menu"><i class="bi bi-list"></i></button>
+      <h5 class="mb-0 page-title">{% block page_title %}{% endblock %}</h5>
+      <div class="topbar-actions">
+        {% if proxmox_node is defined and proxmox_node and proxmox_host %}
+        <span class="badge bg-dark topbar-proxmox">
+          <i class="bi bi-box me-1"></i>Proxmox {{ proxmox_node }}
+        </span>
+        {% endif %}
+        {% if grafana_dashboard_uid %}
+        <a href="{{ (grafana_url.rstrip('/') + '/d/' + grafana_dashboard_uid) | browser_url }}"
+           target="_blank" class="btn btn-sm btn-outline-warning"
+           title="Ouvrir le dashboard Grafana correspondant à cette page">
+          <i class="bi bi-bar-chart-fill me-1"></i>Grafana
+        </a>
+        {% endif %}
+        {% block topbar_actions %}{% endblock %}
+        {# Plage temporelle globale — cookie nw_range lu côté serveur par toutes
+           les routes/API (home, flux, KPIs, widgets de perf) #}
+        <div class="range-select" id="range-select" role="group" title="Plage temporelle">
+          <i class="bi bi-clock-history"></i>
+          {% for key, label in range_options %}
+          <button type="button" data-range="{{ key }}" class="{% if key == current_range %}active{% endif %}">{{ label }}</button>
+          {% endfor %}
+        </div>
+        {# Filtre global par hostgroup — rendu côté serveur (context processor),
+           plus de fetch /api/hostgroups à chaque page #}
+        <select id="hostgroup-filter" class="form-select form-select-sm" style="width:auto;max-width:220px"
+                title="Filtrer par groupe d'hôtes">
+          <option value="" data-i18n="hostgroup_filter_all">Tous les hôtes</option>
+          {% for g in nav_hostgroups %}
+          <option value="{{ g.name }}" {% if g.name == current_hostgroup %}selected{% endif %}>{{ g.name }} ({{ g.host_count }})</option>
+          {% endfor %}
+        </select>
+        <button class="cmd-trigger" id="cmd-open-btn" title="Palette de commandes (Ctrl+K ou /)">
+          <i class="bi bi-search"></i>
+          <span class="cmd-trigger-hint">Ctrl+K</span>
+        </button>
+        <button class="btn btn-sm btn-outline-secondary d-none d-lg-inline-flex" data-action="shortcuts" title="Raccourcis clavier (?)">
+          <i class="bi bi-keyboard"></i>
+        </button>
+        <button id="lang-toggle" data-action="lang"
+                class="btn btn-sm btn-outline-secondary"
+                title="Switch language / Changer la langue"
+                style="font-size:.75rem;letter-spacing:.04em;min-width:54px">
+          <span class="lang-active">FR</span>
+          <span class="text-muted mx-1">|</span>
+          <span class="lang-other" style="opacity:.45">EN</span>
+        </button>
+        <button id="theme-toggle" data-action="theme"
+                class="btn btn-sm btn-outline-secondary"
+                title="Thème clair / sombre">
+          <i class="bi bi-sun-fill" id="theme-icon-light"></i>
+          <i class="bi bi-moon-stars-fill" id="theme-icon-dark" style="display:none"></i>
+        </button>
+        {% if current_user.is_authenticated %}
+        <span class="badge text-bg-dark border d-none d-md-inline-flex align-items-center gap-1" title="Rôle : {{ current_user.role }}">
+          <i class="bi bi-person-circle"></i>{{ current_user.username }}
+          <span class="text-muted">· {{ {'admin': 'admin', 'operator': 'opérateur', 'viewer': 'lecture'}[current_user.role] }}</span>
+        </span>
+        {% endif %}
+        <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-secondary" title="Déconnexion">
+          <i class="bi bi-box-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+
+    <div class="content-area p-4">
+      {% if license and license.state in ('grace', 'expired', 'invalid') %}
+      <div class="alert {% if license.state == 'grace' %}alert-warning{% else %}alert-danger{% endif %} d-flex align-items-center gap-2 py-2 small mb-3">
+        <i class="bi bi-award"></i>
+        <span>Licence Pro {{ license.reason }}{% if license.state == 'grace' %} — renouvelez-la avant la fin de la période de tolérance{% elif license.state == 'expired' %} — le portail est en édition Community{% endif %}.</span>
+        {% if current_user.role == 'admin' %}<a class="ms-auto" href="{{ url_for('admin_license') }}">Gérer la licence</a>{% endif %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+<!-- Palette de commandes Ctrl+K -->
+<div class="cmd-overlay" id="cmd-overlay" role="dialog" aria-label="Palette de commandes">
+  <div class="cmd-modal">
+    <div class="cmd-input-wrap">
+      <i class="bi bi-search"></i>
+      <input class="cmd-input" id="cmd-input" type="text"
+             placeholder="Page, IP (x.x.x.x), signature…" autocomplete="off" spellcheck="false">
+      <span class="cmd-esc-hint">Esc</span>
+    </div>
+    <div class="cmd-list" id="cmd-list"></div>
+    <div class="cmd-footer">
+      <span><kbd>↑</kbd> <kbd>↓</kbd> naviguer</span>
+      <span><kbd>↵</kbd> ouvrir</span>
+      <span><kbd>Esc</kbd> fermer</span>
+    </div>
+  </div>
+</div>
+
+<!-- Aide raccourcis clavier (?) -->
+<div class="modal fade" id="kbd-help" tabindex="-1" aria-label="Raccourcis clavier">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title"><i class="bi bi-keyboard me-2"></i>Raccourcis clavier</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="kbd-help-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Menu contextuel clic droit — pivot IP / domaine / signature -->
+<div class="pivot-menu" id="pivot-menu">
+  <div class="pivot-menu-header">
+    <span id="pivot-menu-type"></span> · <code id="pivot-menu-value"></code>
+  </div>
+  <div class="pivot-menu-list" id="pivot-menu-list"></div>
+</div>
+
+<!-- Messages flash → convertis en toasts par ocellane.js -->
+<div id="flash-data" hidden>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <span data-flash="{{ category }}" data-message="{{ message }}"></span>
+  {% endfor %}
+</div>
+<div id="toast-host" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/ocellane.js') }}"></script>
+{% block scripts %}{% endblock %}
+<script nonce="{{ csp_nonce }}">
+(function () {
+  var NAV = [
+    { icon: 'bi-grid-1x2',               label: 'Dashboard',                 url: '/',                 hint: 'Vue observabilité', key: 'g d' },
+    { icon: 'bi-grid-3x2-gap-fill',      label: 'Tableau personnalisé',      url: '/custom-dashboard', hint: 'Widgets réordonnables, glisser-déposer', key: 'g c' },
+    { icon: 'bi-diagram-3',              label: 'Flux & performance',        url: '/flows',            hint: 'Top talkers · ART · TCP', key: 'g f' },
+    { icon: 'bi-window-stack',           label: 'Applications',              url: '/applications',     hint: 'Dictionnaire applicatif SNI', key: 'g o' },
+    { icon: 'bi-diagram-3-fill',         label: 'Dépendances applicatives',  url: '/app-map',          hint: 'Qui parle à qui — flux inter-services', key: 'g m' },
+    { icon: 'bi-file-earmark-binary-fill', label: 'Analyse PCAP',            url: '/pcap-analysis',    hint: 'Conversations TCP · points d\'écoute', key: 'g p' },
+    { icon: 'bi-diagram-2-fill',         label: 'Topologie',                 url: '/topology',         hint: 'Carte réseau L2/L3 · LLDP', key: 'g t' },
+    { icon: 'bi-collection',             label: 'Hostgroups',                url: '/hostgroups',       hint: 'Groupes d\'hôtes · filtres', key: 'g h' },
+    { icon: 'bi-patch-check',            label: 'SLA Compliance',            url: '/sla',              hint: 'HTTP · DNS · RTT · Business Hours', key: 'g s' },
+    { icon: 'bi-bell',                   label: 'Seuils d\'alerte',          url: '/thresholds',       hint: 'Notifications sur franchissement de métrique', key: 'g l' },
+    { icon: 'bi-shield-exclamation',     label: 'Alertes IDS',               url: '/alerts',           hint: 'Snort · Suricata · temps réel', key: 'g a' },
+    { icon: 'bi-layers',                 label: 'Incidents',                 url: '/incidents',        hint: 'Fenêtres 5 min · chaîne d\'attaque', key: 'g i' },
+    { icon: 'bi-file-earmark-binary',    label: 'Analyse Zeek',              url: '/zeek',             hint: 'weird · files · x509', key: 'g z' },
+    { icon: 'bi-bezier2',                label: 'Graphe IOC',                url: '/graph',            hint: 'IPs · règles · MITRE', key: 'g g' },
+    { icon: 'bi-globe',                  label: 'Carte GeoIP',               url: '/geomap',           hint: 'Origine des attaques', key: 'g w' },
+    { icon: 'bi-clipboard2-data',        label: 'Audit réseau',              url: '/audit',            hint: 'Posture & score', key: 'g u' },
+    { icon: 'bi-speedometer2',           label: 'Dashboard Exec',            url: '/exec',             hint: 'RSSI · posture · KPIs', key: 'g e' },
+    { icon: 'bi-file-earmark-text',      label: 'Rapport exécutif',          url: '/report',           hint: 'HTML imprimable', blank: true },
+    { icon: 'bi-activity',               label: 'Statut services',           url: '/status',           hint: 'Health check · LLMOps' },
+    { icon: 'bi-hdd-stack',              label: 'Machines virtuelles',       url: '/vms',              hint: 'Proxmox VMs' },
+    { icon: 'bi-grid-3x3-gap',           label: 'Catalogue outils',          url: '/catalog',          hint: 'Open-source & commercial' },
+    {% if compare_enabled %}{ icon: 'bi-bar-chart-steps',        label: 'Comparaison',               url: '/compare',          hint: 'Matrice de fonctions' },{% endif %}
+    { icon: 'bi-bar-chart-fill',         label: 'Grafana',                   url: '{{ grafana_url | browser_url }}', hint: 'Dashboards · alerting', blank: true },
+    {% if tool_urls.kibana %}{ icon: 'bi-search',        label: 'Kibana',  url: '{{ tool_urls.kibana | browser_url }}/app/discover#/?_a=(dataSource:(dataViewId:%27ocellane-zeek%27,type:dataView))', hint: 'Explorer les logs Zeek / IDS', blank: true },{% endif %}
+    {% if tool_urls.ntopng %}{ icon: 'bi-pie-chart',     label: 'ntopng',  url: '{{ tool_urls.ntopng | browser_url }}', hint: 'Visibilité applicative nDPI', blank: true },{% endif %}
+    {% if tool_urls.arkime %}{ icon: 'bi-hdd-stack-fill', label: 'Arkime', url: '{{ tool_urls.arkime | browser_url }}', hint: 'Full packet capture · sessions', blank: true },{% endif %}
+    {% if tool_urls.netbox %}{ icon: 'bi-diagram-3',     label: 'NetBox',  url: '{{ tool_urls.netbox | browser_url }}', hint: 'Inventaire · IPAM', blank: true },{% endif %}
+  ];
+  NAV = NAV.concat({{ ext_commands | tojson }});   // entrées de l'extension Pro
+  var IP_RE = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+  var overlay = document.getElementById('cmd-overlay');
+  var input   = document.getElementById('cmd-input');
+  var list    = document.getElementById('cmd-list');
+  var activeIdx = -1;
+
+  function getItems(q) {
+    if (!q) return NAV;
+    var lo = q.toLowerCase();
+    var res = [];
+    if (IP_RE.test(q)) res.push({ icon: 'bi-geo-alt', label: 'Voir IP ' + q, url: '/ip/' + q, hint: 'Pivot IP', special: true });
+    res.push({ icon: 'bi-search', label: 'Rechercher « ' + q + ' »', url: '/alerts?q=' + encodeURIComponent(q), hint: 'Alertes IDS', special: true });
+    NAV.forEach(function (n) {
+      if (n.label.toLowerCase().indexOf(lo) !== -1 || n.hint.toLowerCase().indexOf(lo) !== -1) res.push(n);
+    });
+    return res;
+  }
+
+  function itemHtml(it, idx) {
+    var kbd = it.key ? it.key.split(' ').map(function (k) { return '<kbd>' + k + '</kbd>'; }).join('') : '';
+    return '<div class="cmd-item' + (idx === 0 ? ' cmd-active' : '') + '" data-idx="' + idx + '">' +
+      '<span class="cmd-item-icon"><i class="bi ' + it.icon + '"></i></span>' +
+      '<span class="cmd-item-label">' + it.label + '</span>' +
+      '<span class="cmd-item-hint">' + (it.hint || '') + (kbd ? ' ' + kbd : '') + '</span>' +
+      '</div>';
+  }
+
+  function render() {
+    var q   = input.value.trim();
+    var its = getItems(q);
+    activeIdx = its.length ? 0 : -1;
+    if (!its.length) {
+      list.innerHTML = '<div class="cmd-empty"><i class="bi bi-inbox me-2"></i>Aucun résultat</div>';
+      return;
+    }
+    var specials = its.filter(function (i) { return i.special; });
+    var pages    = its.filter(function (i) { return !i.special; });
+    var html = '';
+    if (specials.length) {
+      html += '<div class="cmd-section-label">Actions</div>';
+      specials.forEach(function (it, i) { html += itemHtml(it, i); });
+    }
+    if (pages.length) {
+      html += '<div class="cmd-section-label">Navigation</div>';
+      pages.forEach(function (it, i) { html += itemHtml(it, specials.length + i); });
+    }
+    list.innerHTML = html;
+    list.querySelectorAll('.cmd-item').forEach(function (el, i) {
+      el.addEventListener('mouseenter', function () { activeIdx = i; highlight(); });
+      el.addEventListener('click', function () { go(its[i]); });
+    });
+    highlight();
+  }
+
+  function highlight() {
+    list.querySelectorAll('.cmd-item').forEach(function (el, i) {
+      el.classList.toggle('cmd-active', i === activeIdx);
+    });
+    var active = list.querySelector('.cmd-active');
+    if (active) active.scrollIntoView({ block: 'nearest' });
+  }
+
+  function go(it) {
+    close();
+    if (it.blank) window.open(it.url, '_blank');
+    else window.location.href = it.url;
+  }
+  function open() {
+    overlay.classList.add('cmd-open');
+    input.value = '';
+    render();
+    setTimeout(function () { input.focus(); }, 30);
+  }
+  function close() { overlay.classList.remove('cmd-open'); }
+
+  input.addEventListener('input', render);
+  input.addEventListener('keydown', function (e) {
+    var its = getItems(input.value.trim());
+    if (e.key === 'ArrowDown')  { e.preventDefault(); activeIdx = Math.min(activeIdx + 1, its.length - 1); highlight(); }
+    else if (e.key === 'ArrowUp')   { e.preventDefault(); activeIdx = Math.max(activeIdx - 1, 0); highlight(); }
+    else if (e.key === 'Enter')     { e.preventDefault(); if (its[activeIdx]) go(its[activeIdx]); }
+    else if (e.key === 'Escape')    { close(); }
+  });
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+  document.getElementById('cmd-open-btn').addEventListener('click', open);
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); open(); }
+  });
+  /* Exposé pour les raccourcis clavier (ocellane.js) */
+  NW.openPalette = open;
+  NW.navShortcuts = NAV.filter(function (n) { return n.key; }).map(function (n) { return { key: n.key, label: n.label, url: n.url }; });
+})();
+
+// ── Off-canvas mobile : ☰ ouvre la sidebar, fond / Échap / navigation la ferment ──
+(function () {
+  var burger = document.getElementById('nav-burger');
+  var backdrop = document.getElementById('nav-backdrop');
+  if (!burger) return;
+  function close() { document.body.classList.remove('nav-open'); }
+  burger.addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
+  backdrop.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  document.querySelectorAll('.sidebar .nav-link').forEach(function (a) { a.addEventListener('click', close); });
+  window.addEventListener('resize', function () { if (window.innerWidth > 768) close(); });
+})();
+
+// ── Sidebar rail (icônes seules) — bouton + préférence mémorisée ──
+(function () {
+  var btn = document.getElementById('nav-rail-toggle');
+  if (!btn) return;
+  function applyTitles() {
+    /* En mode rail, le libellé masqué devient une infobulle */
+    document.querySelectorAll('.sidebar .nav-link').forEach(function (a) {
+      var span = a.querySelector('span');
+      if (span) a.title = document.body.classList.contains('nav-rail') ? span.textContent.trim() : '';
+    });
+  }
+  btn.addEventListener('click', function () {
+    var on = document.body.classList.toggle('nav-rail');
+    try { localStorage.setItem('nw_nav_rail', on ? '1' : '0'); } catch (e) {}
+    applyTitles();
+    window.dispatchEvent(new Event('resize'));   /* graphiques responsive */
+  });
+  applyTitles();
+})();
+
+// ── Badge alertes critiques dans le nav (agg cachée 30 s côté serveur) ──
+(function () {
+  var badge = document.getElementById('nav-alert-badge');
+  if (!badge) return;
+  function updateBadge() {
+    fetch('/api/stats')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || d.error) return;
+        if (d.critical > 0) {
+          badge.textContent = d.critical > 99 ? '99+' : d.critical;
+          badge.style.display = '';
+        } else {
+          badge.style.display = 'none';
+        }
+      })
+      .catch(function () {});
+  }
+  updateBadge();
+  setInterval(updateBadge, 60000);
+})();
+
+// ── Plage temporelle globale : cookie + rechargement (toutes les routes la lisent) ──
+(function () {
+  var box = document.getElementById('range-select');
+  if (!box) return;
+  box.querySelectorAll('button[data-range]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.cookie = 'nw_range=' + b.dataset.range + ';path=/;max-age=31536000;SameSite=Lax';
+      var url = new URL(window.location.href);
+      url.searchParams.delete('range');
+      window.location.href = url.toString();
+    });
+  });
+})();
+
+// ── Filtre global par hostgroup (sélecteur topbar, options rendues côté serveur) ──
+(function () {
+  var sel = document.getElementById('hostgroup-filter');
+  if (!sel) return;
+  sel.addEventListener('change', function () {
+    var url = new URL(window.location.href);
+    if (sel.value) url.searchParams.set('hostgroup', sel.value);
+    else url.searchParams.delete('hostgroup');
+    window.location.href = url.toString();
+  });
+})();
+
+// ── Menu contextuel clic droit — pivot IP / domaine / signature ──
+(function () {
+  var IPV4_RE   = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+  var DOMAIN_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i;
+
+  var menu   = document.getElementById('pivot-menu');
+  var typeEl = document.getElementById('pivot-menu-type');
+  var valEl  = document.getElementById('pivot-menu-value');
+  var listEl = document.getElementById('pivot-menu-list');
+  if (!menu) return;
+
+  var LABELS = { ip: 'IP', domain: 'Domaine', sig: 'Signature' };
+
+  function actionsFor(type, value) {
+    var enc = encodeURIComponent(value);
+    if (type === 'ip') {
+      return [
+        { icon: 'bi-search',      label: 'Voir le détail IP',      url: '/ip/' + enc },
+        { icon: 'bi-funnel',      label: 'Filtrer les alertes',    url: '/alerts?q=' + enc },
+        { icon: 'bi-clipboard',   label: 'Copier l\'IP',           copy: value },
+      ];
+    }
+    if (type === 'domain') {
+      return [
+        { icon: 'bi-window-stack', label: 'Voir dans Applications', url: '/applications?q=' + enc },
+        { icon: 'bi-clipboard',    label: 'Copier le domaine',      copy: value },
+      ];
+    }
+    if (type === 'sig') {
+      return [
+        { icon: 'bi-funnel',     label: 'Filtrer les alertes sur cette signature', url: '/alerts?q=' + enc },
+        { icon: 'bi-clipboard',  label: 'Copier la signature',    copy: value },
+      ];
+    }
+    return [];
+  }
+
+  function classify(el) {
+    if (!el) return null;
+    // Limite le clic droit « intelligent » au contenu de page — pas à la
+    // sidebar/topbar/modales de chrome.
+    if (!el.closest('.content-area')) return null;
+    var tagged = el.closest('[data-pivot]');
+    if (tagged) {
+      var type = tagged.getAttribute('data-pivot');
+      var value = (tagged.textContent || '').trim();
+      if (!value) return null;
+      return { type: type, value: value, el: tagged };
+    }
+    var host = el.closest('a, code, span, td, div');
+    if (!host) return null;
+    var text = (host.textContent || '').trim();
+    if (!text || text.length > 80 || text.indexOf(' ') !== -1) return null;
+    if (IPV4_RE.test(text)) return { type: 'ip', value: text, el: host };
+    if (DOMAIN_RE.test(text)) return { type: 'domain', value: text, el: host };
+    return null;
+  }
+
+  function close() { menu.classList.remove('pivot-open'); }
+
+  function open(x, y, hit) {
+    typeEl.textContent = LABELS[hit.type] || hit.type;
+    valEl.textContent  = hit.value;
+    var actions = actionsFor(hit.type, hit.value);
+    listEl.innerHTML = actions.map(function (a, i) {
+      return '<div class="pivot-item" data-idx="' + i + '"><i class="bi ' + a.icon + '"></i>' + a.label + '</div>';
+    }).join('');
+    listEl.querySelectorAll('.pivot-item').forEach(function (el, i) {
+      el.addEventListener('click', function () {
+        var a = actions[i];
+        close();
+        if (a.copy !== undefined) {
+          navigator.clipboard.writeText(a.copy).then(function () {
+            if (window.NW && NW.toast) NW.toast('Copié : ' + a.copy, 'success');
+          }).catch(function () {});
+        } else if (a.url) {
+          window.location.href = a.url;
+        }
+      });
+    });
+
+    // Position + reste dans le viewport
+    menu.classList.add('pivot-open');
+    var mw = menu.offsetWidth, mh = menu.offsetHeight;
+    var vx = Math.min(x, window.innerWidth  - mw - 8);
+    var vy = Math.min(y, window.innerHeight - mh - 8);
+    menu.style.left = Math.max(8, vx) + 'px';
+    menu.style.top  = Math.max(8, vy) + 'px';
+  }
+
+  document.addEventListener('contextmenu', function (e) {
+    var hit = classify(e.target);
+    if (!hit) { close(); return; }
+    e.preventDefault();
+    open(e.clientX, e.clientY, hit);
+  });
+  document.addEventListener('click', function (e) { if (!menu.contains(e.target)) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  window.addEventListener('scroll', close, true);
+})();
+</script>
+</body>
+</html>

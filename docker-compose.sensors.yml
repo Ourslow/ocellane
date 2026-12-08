@@ -1,0 +1,236 @@
+# Ocellane v2 — VM Sensors (déploiement 2-VMs sur Proxmox)
+# Moteurs d'analyse + capture réseau. Nécessite un .env avec IFACE réel
+# et les mêmes secrets AUTOBLOCK_* que la VM Data (voir docs/deploiement-physique.md).
+# Elasticsearch tourne sur la VM Data (192.168.100.12) — voir docker-compose.data.yml.
+# Premier lancement Arkime : docker compose -f docker-compose.sensors.yml run --rm arkime \
+#   db.pl --wait-for-db http://192.168.100.12:9200 -- http://192.168.100.12:9200 init
+
+# Profils de déploiement (docs/profils.md) — COMPOSE_PROFILES dans .env, posé par install.sh :
+#   (aucun)  pilote / lite : moteurs Zeek + Suricata, NetFlow, ES, Grafana, Prometheus, Blackbox, beacon-detect
+#   full     complet : + Kibana, n8n — options à la carte : snort, arkime, ntopng, netbox, blocking (CrowdSec + AutoBlock), ia
+#   lab      labo / formation : tous les services (install.sh --profile lab ajoute aussi ia ; proxy à part)
+
+services:
+  zeek:
+    image: ghcr.io/ourslow/ocellane-zeek:${OCELLANE_IMAGE_TAG:-2.2.0}
+    build: ./zeek
+    container_name: ocellane-zeek
+    network_mode: host
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      - IFACE=${IFACE:-eth0}
+    volumes:
+      - ./zeek/local.zeek:/usr/local/zeek/share/zeek/site/local.zeek:ro
+      - ./zeek/scripts:/usr/local/zeek/share/zeek/site/scripts:ro
+      - ./zeek/intel:/usr/local/zeek/share/zeek/site/intel:ro
+      - zeek-logs:/zeek/logs
+      - ./pcap:/pcap:ro
+    restart: unless-stopped
+
+  snort:
+    image: ghcr.io/ourslow/ocellane-snort:${OCELLANE_IMAGE_TAG:-2.2.0}
+    build: ./snort
+    container_name: ocellane-snort
+    profiles: ["snort", "lab"]
+    network_mode: host
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      - IFACE=${IFACE:-eth0}
+      - SNORT_MONITORED_SERVER=${SNORT_MONITORED_SERVER:-127.0.0.1}
+    volumes:
+      - ./snort/snort.lua:/usr/local/etc/snort/snort.lua:ro
+      - ./snort/local.rules:/usr/local/etc/rules/local.rules:ro
+      - snort-logs:/var/log/snort
+      - ./pcap:/pcap:ro
+    restart: unless-stopped
+
+  suricata:
+    image: ghcr.io/ourslow/ocellane-suricata:${OCELLANE_IMAGE_TAG:-2.2.0}
+    build: ./suricata
+    container_name: ocellane-suricata
+    network_mode: host
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - SYS_NICE
+    environment:
+      - IFACE=${IFACE:-eth0}
+    volumes:
+      - ./suricata/suricata.yaml:/etc/suricata/suricata.yaml:ro
+      - ./suricata/local.rules:/etc/suricata/rules/local.rules:ro
+      - suricata-logs:/var/log/suricata
+      - ./pcap:/pcap:ro
+    restart: unless-stopped
+
+  goflow2:
+    image: netsampler/goflow2:latest
+    container_name: ocellane-goflow2
+    command:
+      - "-transport.file.sep=newline"
+      - "-format=json"
+      - "-listen"
+      - "netflow://:2055"
+      - "-listen"
+      - "ipfix://:4739"
+      - "-listen"
+      - "sflow://:6343"
+    ports:
+      - "127.0.0.1:2055:2055/udp"
+      - "127.0.0.1:4739:4739/udp"
+      - "127.0.0.1:6343:6343/udp"
+    restart: unless-stopped
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.13.0
+    container_name: ocellane-filebeat
+    user: root
+    command: ["-e", "--strict.perms=false"]
+    volumes:
+      - ./filebeat/filebeat.sensors.yml:/usr/share/filebeat/filebeat.yml:ro
+      - zeek-logs:/zeek/logs:ro
+      - snort-logs:/var/log/snort:ro
+      - suricata-logs:/var/log/suricata:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+
+  beacon-detect:
+    image: ghcr.io/ourslow/ocellane-beacon-detect:${OCELLANE_IMAGE_TAG:-2.2.0}
+    build: ./beacon-detect
+    container_name: ocellane-beacon-detect
+    environment:
+      - ES_URL=http://192.168.100.12:9200
+      - SCAN_INTERVAL_MIN=15
+      - LOOKBACK_HOURS=2
+      - MIN_CONNECTIONS=8
+      - BEACON_CV_THRESHOLD=0.25
+    restart: unless-stopped
+
+  autoblock:
+    image: ghcr.io/ourslow/ocellane-autoblock:${OCELLANE_IMAGE_TAG:-2.2.0}
+    build: ./autoblock
+    container_name: ocellane-autoblock
+    profiles: ["blocking", "lab"]
+    network_mode: host
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      - ES_URL=http://192.168.100.12:9200
+      - WEBHOOK_PORT=5001
+      - WEBHOOK_SECRET=${AUTOBLOCK_WEBHOOK_SECRET:-}
+      - BLOCK_DURATION_MIN=${BLOCK_DURATION_MIN:-60}
+      - MAX_BLOCKS_PER_HOUR=20
+      - DRY_RUN=${AUTOBLOCK_DRY_RUN:-true}
+      - ALLOWLIST=${AUTOBLOCK_ALLOWLIST:-}
+    restart: unless-stopped
+
+  # CrowdSec colocalisé avec les logs Zeek/Suricata qu'il analyse (acquis.yaml
+  # tail des fichiers locaux) — ne peut pas lire des volumes sur une autre VM.
+  crowdsec:
+    image: crowdsecurity/crowdsec:latest
+    container_name: ocellane-crowdsec
+    profiles: ["blocking", "lab"]
+    environment:
+      - COLLECTIONS=crowdsecurity/linux crowdsecurity/nginx crowdsecurity/suricata
+      - CUSTOM_HOSTNAME=ocellane-crowdsec
+    volumes:
+      - ./crowdsec/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
+      - crowdsec-db:/var/lib/crowdsec/data
+      - zeek-logs:/zeek/logs:ro
+      - suricata-logs:/var/log/suricata:ro
+    restart: unless-stopped
+
+  node-exporter:
+    image: prom/node-exporter:v1.7.0
+    container_name: ocellane-node-exporter
+    pid: host
+    ports:
+      - "9100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    restart: unless-stopped
+
+  # ============================================================
+  # OBSERVABILITÉ COMPLÉMENTAIRE côté capture (voir docker-compose.yml pour les
+  # commentaires détaillés). Elasticsearch est sur la VM Data.
+  # ============================================================
+
+  ntopng:
+    image: ntop/ntopng:latest
+    container_name: ocellane-ntopng
+    profiles: ["ntopng", "lab"]
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    command:
+      - "--interface=${IFACE:-eth0}"
+      # Lié à l'IP LAN Sensors : le portail (autre poste) doit l'atteindre.
+      - "--http-port=192.168.100.11:3001"
+      - "--disable-login=1"
+      # Profil proxy (Caddy sur la VM Data) : servi sous /ntopng. Vide : avertissement ntopng sans effet.
+      - "--http-prefix=${OCELLANE_PUBLIC_URL:+/ntopng}"
+      - "--community"
+    volumes:
+      - ntopng-data:/var/lib/ntopng
+    restart: unless-stopped
+
+  arkime:
+    image: ghcr.io/arkime/arkime/arkime:v6-latest
+    container_name: ocellane-arkime
+    profiles: ["arkime", "lab"]
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - IPC_LOCK
+    environment:
+      - ARKIME__elasticsearch=http://192.168.100.12:9200
+      - ARKIME__interface=${IFACE:-eth0}
+      - ARKIME__passwordSecret=${ARKIME_PASSWORD_SECRET:?ARKIME_PASSWORD_SECRET manquant dans .env}
+      - ARKIME__pcapDir=/opt/arkime/raw
+      - ARKIME__maxFileSizeG=2
+      - ARKIME__freeSpaceG=${ARKIME_FREE_SPACE_G:-10%}
+      - ARKIME__viewPort=8005
+      # Lié à l'IP LAN Sensors → exposé sur le LAN : login formulaire par défaut ici
+      - ARKIME__viewHost=192.168.100.11
+      - ARKIME__plugins=
+      - ARKIME__authMode=${ARKIME_AUTH_MODE:-form}
+      - ARKIME__authCookieSecure=false
+      # Profil proxy (Caddy sur la VM Data) : viewer servi sous /arkime/
+      - ARKIME__webBasePath=${ARKIME_WEB_BASE_PATH:-/}
+    entrypoint: ["/opt/arkime/bin/docker.sh"]
+    command: ["capture-viewer", "--wait-for-db", "http://192.168.100.12:9200", "--update-geo", "--add-admin", "--forever"]
+    volumes:
+      # Volume dédié PCAP recommandé (200 Go+) : monter le disque sur ./arkime/raw
+      - ./arkime/raw:/opt/arkime/raw
+      - arkime-etc:/opt/arkime/etc
+      - ./pcap:/pcap:ro
+    restart: unless-stopped
+
+volumes:
+  zeek-logs:
+  snort-logs:
+  suricata-logs:
+  crowdsec-db:
+  ntopng-data:
+  arkime-etc:

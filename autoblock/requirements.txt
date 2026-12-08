@@ -1,0 +1,4 @@
+flask==3.0.3
+requests==2.31.0
+elasticsearch==8.13.0
+gunicorn==27.0.1

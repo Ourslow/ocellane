@@ -1,0 +1,21 @@
+[Unit]
+Description=Ocellane MCP server (read-only AI access to probe data)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ocellane
+Group=ocellane
+WorkingDirectory=/home/ocellane/ocellane/portal
+EnvironmentFile=/home/ocellane/ocellane/.env
+ExecStartPre=/bin/mkdir -p /home/ocellane/ocellane/logs
+ExecStart=/usr/bin/python3 mcp_server.py --http
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+StandardOutput=append:/home/ocellane/ocellane/logs/mcp.log
+StandardError=append:/home/ocellane/ocellane/logs/mcp.log
+
+[Install]
+WantedBy=multi-user.target

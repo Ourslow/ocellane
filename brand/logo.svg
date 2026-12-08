@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 64" width="270" height="64" role="img" aria-label="Ocellane — Observabilité réseau et détection, sur site">
+  <title>Ocellane</title>
+  <!-- La boucle carrée tient lieu de « o » : le nom se lit « ocellane » -->
+  <g transform="translate(6 10.5) scale(.46)">
+    <path d="M51 29 V38 A13 13 0 0 1 38 51 H26 A13 13 0 0 1 13 38 V26 A13 13 0 0 1 26 13 H35" fill="none" stroke="#3b5bdb" stroke-width="6.5" stroke-linecap="round"/>
+    <circle cx="47.5" cy="16.5" r="4.8" fill="#f2c14e"/>
+  </g>
+  <text x="36" y="38" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="32" font-weight="700" letter-spacing="-0.8" fill="#eaeefb">cellane</text>
+  <text x="10" y="56" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="500" letter-spacing="1.4" fill="#8790ad">OBSERVABILITÉ RÉSEAU · DÉTECTION</text>
+</svg>

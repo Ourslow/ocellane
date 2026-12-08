@@ -1,0 +1,12 @@
+# Lint minimal : erreurs de syntaxe, noms non définis, imports inutilisés.
+# Le style (longueur de ligne, alignement des `=`) n'est volontairement pas
+# vérifié — le code existant aligne les affectations à la main.
+line-length = 140
+target-version = "py311"
+
+[lint]
+select = ["E9", "F"]
+ignore = ["F401", "F841"]
+
+[lint.per-file-ignores]
+"portal/tests/*" = ["F811"]

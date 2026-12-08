@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>404 — Ocellane</title>
+  <link href="{{ url_for('static', filename='vendor/fonts/fonts.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="err-body">
+  <div class="err-wrap">
+    <div class="err-code">404</div>
+    <div class="err-icon"><i class="bi bi-map"></i></div>
+    <div class="err-title">Page introuvable</div>
+    <div class="err-sub">
+      La ressource demandée n'existe pas ou a été déplacée.<br>
+      Vérifiez l'URL ou revenez au dashboard.
+    </div>
+    <a href="/" class="btn-home">
+      <i class="bi bi-grid-1x2"></i>Dashboard
+    </a>
+  </div>
+</body>
+</html>

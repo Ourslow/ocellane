@@ -1,0 +1,87 @@
+# Images des cinq services construits localement (zeek, snort, suricata, beacon-detect, autoblock)
+# publiées sur GHCR : ghcr.io/ourslow/ocellane-<service>:<version> (+ :latest, :sha-xxxxxxx).
+# Déclenchée sur main (version = fichier VERSION) et sur les tags vX.Y.Z (version = tag).
+# install.sh / upgrade.sh tirent ces images ; sans accès à GHCR, ils reconstruisent en local.
+name: images
+
+on:
+  push:
+    branches: [main]
+    paths: ["zeek/**", "snort/**", "suricata/**", "beacon-detect/**", "autoblock/**", "VERSION", ".github/workflows/images.yml"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write      # signature sans clé (cosign, identité OIDC du workflow)
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [zeek, snort, suricata, beacon-detect, autoblock]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version (tag vX.Y.Z ou fichier VERSION)
+        id: v
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then v="${GITHUB_REF#refs/tags/v}"; else v="$(cat VERSION)"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "sha=sha-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "→ $v"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        id: build
+        with:
+          context: ./${{ matrix.service }}
+          push: true
+          tags: |
+            ghcr.io/ourslow/ocellane-${{ matrix.service }}:${{ steps.v.outputs.version }}
+            ghcr.io/ourslow/ocellane-${{ matrix.service }}:latest
+            ghcr.io/ourslow/ocellane-${{ matrix.service }}:${{ steps.v.outputs.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.v.outputs.version }}
+            org.opencontainers.image.licenses=AGPL-3.0
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,scope=${{ matrix.service }},mode=max
+          # Inventaire logiciel (SBOM SPDX) et provenance de build attachés à l'image dans le
+          # registre : docker buildx imagetools inspect <image> --format '{{ json .SBOM }}'
+          sbom: true
+          provenance: mode=max
+      # Signature cosign sans clé de l'image publiée (par empreinte, pas par tag).
+      # Elle inscrit l'identité du workflow dans le journal public de transparence :
+      # réservée au dépôt public, pour ne rien révéler tant que le dépôt est privé.
+      - uses: sigstore/cosign-installer@v3
+        if: github.event.repository.private == false
+      - name: Signature de l'image (cosign)
+        if: github.event.repository.private == false
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          IMAGE: ghcr.io/ourslow/ocellane-${{ matrix.service }}
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+
+  sbom:
+    name: SBOM du dépôt (portail, scripts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: ocellane-sbom.cdx.json
+          artifact-name: ocellane-sbom.cdx.json

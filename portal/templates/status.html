@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+{% block title %}Statut services — Ocellane{% endblock %}
+{% block page_title %}<span data-i18n="page_status">Statut des services</span>{% endblock %}
+
+{% block topbar_actions %}
+<span id="last-refresh" class="text-muted small">
+  <i class="bi bi-arrow-repeat me-1"></i>live 20s
+</span>
+{% endblock %}
+
+{% block content %}
+
+<!-- Statut global -->
+<div class="global-status-bar mb-4
+     {% if global_status == 'up' %}status-up
+     {% elif global_status == 'degraded' %}status-degraded
+     {% else %}status-down{% endif %}">
+  <div class="d-flex align-items-center gap-3">
+    {% if global_status == 'up' %}
+      <i class="bi bi-check-circle-fill fs-3 text-success"></i>
+      <div>
+        <div class="fw-bold" data-i18n="status_up">Tous les services opérationnels</div>
+        <small class="text-muted" data-i18n="status_up_sub">Stack Ocellane fonctionnelle</small>
+      </div>
+    {% elif global_status == 'degraded' %}
+      <i class="bi bi-exclamation-triangle-fill fs-3 text-warning"></i>
+      <div>
+        <div class="fw-bold text-warning" data-i18n="status_deg">Services dégradés</div>
+        <small class="text-muted" data-i18n="status_deg_sub">Un ou plusieurs services en anomalie</small>
+      </div>
+    {% else %}
+      <i class="bi bi-x-circle-fill fs-3 text-danger"></i>
+      <div>
+        <div class="fw-bold text-danger" data-i18n="status_down">Services indisponibles</div>
+        <small class="text-muted" data-i18n="status_down_sub">Vérifier que la stack Docker est lancée</small> : <code>make start</code>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Cartes services -->
+<div class="row g-3 mb-4" id="service-cards">
+  {% set icons = {
+    'Elasticsearch': 'bi-database-fill',
+    'Grafana':       'bi-bar-chart-fill',
+    'Prometheus':    'bi-graph-up-arrow',
+    'AutoBlock':     'bi-shield-fill-check',
+    'Assistant IA (Ollama)': 'bi-robot',
+    'Blackbox (sondes)': 'bi-broadcast',
+    'Kibana':        'bi-search',
+    'ntopng':        'bi-pie-chart',
+    'Arkime':        'bi-hdd-stack-fill',
+    'NetBox':        'bi-diagram-3',
+  } %}
+  {% for svc in services %}
+  <div class="col-md-6 col-xl-3">
+    <div class="card service-card service-{{ svc.status }}" id="card-{{ svc.name | lower }}">
+      <div class="card-body">
+        <div class="d-flex align-items-start justify-content-between mb-3">
+          <div class="svc-icon svc-icon-{{ svc.status }}">
+            <i class="bi {{ icons.get(svc.name, 'bi-gear') }}"></i>
+          </div>
+          {% if svc.status == 'up' %}
+            <span class="badge bg-success">UP</span>
+          {% elif svc.status == 'degraded' %}
+            <span class="badge bg-warning text-dark">DÉGRADÉ</span>
+          {% else %}
+            <span class="badge bg-danger">DOWN</span>
+          {% endif %}
+        </div>
+
+        <h6 class="fw-bold mb-1">{{ svc.name }}{% if svc.optional %} <span class="hint" title="Service complémentaire : son absence ne rend pas la stack indisponible">· optionnel</span>{% endif %}</h6>
+        <small class="text-muted d-block mb-2" style="word-break:break-all">{{ svc.url }}</small>
+
+        {% if svc.detail %}
+          <p class="small mb-2 svc-detail">{{ svc.detail }}</p>
+        {% endif %}
+
+        <div class="d-flex align-items-center gap-2 mt-auto">
+          {% if svc.latency is not none %}
+            <span class="svc-latency
+                 {% if svc.latency < 50 %}text-success
+                 {% elif svc.latency < 200 %}text-warning
+                 {% else %}text-danger{% endif %}">
+              <i class="bi bi-stopwatch me-1"></i>{{ svc.latency }} ms
+            </span>
+          {% else %}
+            <span class="text-muted small"><i class="bi bi-stopwatch me-1"></i>—</span>
+          {% endif %}
+          {% if svc.name in ['Elasticsearch', 'Prometheus'] %}
+          <span class="ms-auto text-muted small"
+                title="Service interne (lié à 127.0.0.1, sans auth) — à consulter via Grafana">
+            <i class="bi bi-lock me-1"></i>interne
+          </span>
+          {% elif svc.name.startswith('AutoBlock') %}
+          <a href="{{ svc.url | browser_url }}" target="_blank"
+             class="btn btn-sm btn-outline-secondary ms-auto"
+             title="API AutoBlock — endpoint /health (JSON, pas d'UI)">
+            <i class="bi bi-box-arrow-up-right"></i>
+          </a>
+          {% else %}
+          <a href="{{ svc.url | replace('/_cluster/health','') | replace('/api/health','') | replace('/-/healthy','') | replace('/health','') | browser_url }}"
+             target="_blank"
+             class="btn btn-sm btn-outline-secondary ms-auto"
+             title="Ouvrir {{ svc.name }}">
+            <i class="bi bi-box-arrow-up-right"></i>
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{# Cartes fournies par l'extension Pro (ex. usage de l'assistant IA) #}
+{% for partial in ext_partials.get('status', []) %}{% include partial %}{% endfor %}
+
+<!-- Sondes actives Blackbox -->
+<div class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-broadcast me-2"></i>Sondes actives <span class="hint">· Blackbox exporter · {{ range_label }}</span></span>
+    {% if probes %}
+    <span class="badge {% if probes_summary.down %}bg-danger{% else %}bg-success{% endif %}">{{ probes_summary.up }} / {{ probes_summary.total }} OK</span>
+    {% endif %}
+  </div>
+  <div class="card-body p-0">
+    {% if probes %}
+    <table class="table table-sm table-hover mb-0 align-middle" data-nw-table>
+      <thead><tr><th>Cible</th><th>Type</th><th>Groupe</th><th class="text-end">Latence</th><th class="text-end" data-desc>Disponibilité</th><th>État</th></tr></thead>
+      <tbody>
+        {% for p in probes %}
+        <tr>
+          <td><b>{{ p.name }}</b> <span class="hint fw-mono">{{ p.target }}</span></td>
+          <td><span class="badge bg-dark">{{ p.module }}</span></td>
+          <td class="text-muted small">{{ p.group or '—' }}</td>
+          <td class="text-end tnum">{{ p.latency_ms if p.latency_ms is not none else '—' }} ms</td>
+          <td class="text-end tnum {% if p.availability_pct is not none %}{% if p.availability_pct < 99 %}text-warning{% endif %}{% if p.availability_pct < 95 %}text-danger{% endif %}{% endif %}" data-sort="{{ p.availability_pct or 0 }}">{{ p.availability_pct if p.availability_pct is not none else '—' }} %</td>
+          <td>{% if p.up %}<span class="badge bg-success">UP</span>{% else %}<span class="badge bg-danger">DOWN</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state py-4">
+      <i class="bi bi-broadcast empty-icon"></i>
+      <div class="small">{% if probes_err %}{{ probes_err }}{% else %}Aucune sonde — démarrer <code>blackbox</code> et déclarer des cibles dans <code>prometheus/blackbox-targets.yml</code>.{% endif %}</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Ressources Proxmox -->
+{% if proxmox_ok and node_status %}
+<div class="card mb-4">
+  <div class="card-header">
+    <i class="bi bi-server me-2"></i>Nœud Proxmox — <code>{{ proxmox_node }}</code>
+    <span class="badge bg-success ms-2">Connecté</span>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="d-flex align-items-center gap-3">
+          <i class="bi bi-cpu text-info fs-4"></i>
+          <div class="flex-grow-1">
+            <div class="d-flex justify-content-between">
+              <small class="text-muted">CPU</small>
+              <small class="fw-bold">{{ node_status.cpu_pct }}%</small>
+            </div>
+            <div class="progress mt-1" style="height:5px">
+              <div class="progress-bar
+                   {% if node_status.cpu_pct > 80 %}bg-danger
+                   {% elif node_status.cpu_pct > 60 %}bg-warning
+                   {% else %}bg-info{% endif %}"
+                   style="width:{{ node_status.cpu_pct }}%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="d-flex align-items-center gap-3">
+          <i class="bi bi-memory text-warning fs-4"></i>
+          <div class="flex-grow-1">
+            <div class="d-flex justify-content-between">
+              <small class="text-muted">RAM</small>
+              <small class="fw-bold">{{ node_status.ram_pct }}%</small>
+            </div>
+            <div class="progress mt-1" style="height:5px">
+              <div class="progress-bar
+                   {% if node_status.ram_pct > 80 %}bg-danger
+                   {% elif node_status.ram_pct > 60 %}bg-warning
+                   {% else %}bg-warning{% endif %}"
+                   style="width:{{ node_status.ram_pct }}%"></div>
+            </div>
+            <small class="text-muted">{{ node_status.ram_used | fmt_bytes }} / {{ node_status.ram_total | fmt_bytes }}</small>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="d-flex align-items-center gap-3">
+          <i class="bi bi-hdd text-success fs-4"></i>
+          <div>
+            <small class="text-muted d-block">Disque root</small>
+            <span class="fw-bold">{{ node_status.disk_used | fmt_bytes }}</span>
+            <span class="text-muted"> / {{ node_status.disk_total | fmt_bytes }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% elif not proxmox_ok %}
+<div class="alert alert-secondary d-flex align-items-center gap-2">
+  <i class="bi bi-server"></i>
+  <span>Proxmox non connecté — configurer <code>PROXMOX_HOST</code> dans <code>.env</code> pour afficher les ressources du nœud.</span>
+</div>
+{% endif %}
+
+<!-- Édition et licence -->
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center gap-2"><i class="bi bi-award me-1"></i>Édition et licence
+    <span class="badge ms-2 {% if lic.edition == 'pro' %}bg-success{% else %}bg-secondary{% endif %}">{{ lic.edition | capitalize }}</span>
+    {% if current_user.role == 'admin' %}<a href="{{ url_for('admin_license') }}" class="ms-auto small">Gérer</a>{% endif %}
+  </div>
+  <div class="card-body small">
+    {% if lic.payload %}
+      {{ lic.customer }} · {{ lic.reason }} · expire le {{ lic.expires }}{% if lic.days_left is not none and lic.days_left >= 0 %} ({{ lic.days_left }} j){% endif %}
+    {% else %}
+      Aucune licence installée — édition Community{% if lic.state == 'invalid' %} ({{ lic.reason }}){% endif %}.
+    {% endif %}
+    · bridage des fonctions Pro {{ 'actif' if lic.enforce else 'inactif' }}
+    <div class="text-muted mt-1">
+      Extension Pro :
+      {% if pro_ext.loaded %}<span class="text-success">{{ pro_ext.name }} {{ pro_ext.version or '' }}</span> ({{ pro_ext.source }}) — {{ pro_ext.features | join(', ') }}
+      {% elif pro_ext.error %}<span class="text-danger">erreur de chargement</span> — {{ pro_ext.error }}
+      {% else %}absente ({{ pro_ext.source or 'édition Community' }}){% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Liens rapides vers les services -->
+<div class="card">
+  <div class="card-header"><i class="bi bi-link-45deg me-2"></i>Accès rapide</div>
+  <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+    <a href="{{ config_grafana_url | browser_url }}" target="_blank" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-bar-chart me-1"></i>Grafana
+    </a>
+    {% if config_autoblock_url %}
+    <a href="{{ config_autoblock_url | browser_url }}/health" target="_blank" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-shield-check me-1"></i>AutoBlock
+    </a>
+    {% endif %}
+    {% if deploy_profile %}
+    <span class="badge text-bg-light border ms-1" title="Profil de déploiement (scripts/profile.sh show)">
+      <i class="bi bi-layers me-1"></i>Profil {{ deploy_profile }}
+    </span>
+    {% endif %}
+    <span class="text-muted small ms-2">
+      <i class="bi bi-lock me-1"></i>Elasticsearch &amp; Prometheus : internes (sans auth) — à consulter via Grafana
+    </span>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+/* ---- Auto-refresh /api/status toutes les 20s ---- */
+const STATUS_LABELS = {
+  up:       '<span class="badge bg-success">UP</span>',
+  degraded: '<span class="badge bg-warning text-dark">DÉGRADÉ</span>',
+  down:     '<span class="badge bg-danger">DOWN</span>',
+};
+
+const SVC_ICONS = {
+  'Elasticsearch': 'bi-database-fill',
+  'Grafana':       'bi-bar-chart-fill',
+  'Prometheus':    'bi-graph-up-arrow',
+  'AutoBlock':     'bi-shield-fill-check',
+};
+
+function latencyHtml(ms) {
+  if (ms === null) return '<span class="text-muted small"><i class="bi bi-stopwatch me-1"></i>—</span>';
+  const cls = ms < 50 ? 'text-success' : ms < 200 ? 'text-warning' : 'text-danger';
+  return `<span class="svc-latency ${cls}"><i class="bi bi-stopwatch me-1"></i>${ms} ms</span>`;
+}
+
+function refreshStatus() {
+  fetch('/api/status')
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (!data) return;
+      data.services.forEach(svc => {
+        const card = document.getElementById('card-' + svc.name.toLowerCase());
+        if (!card) return;
+        // Badge statut (pulse si l'état a changé)
+        const changed = card.dataset.status && card.dataset.status !== svc.status;
+        card.querySelector('.badge').outerHTML = STATUS_LABELS[svc.status] || STATUS_LABELS.down;
+        if (changed) {
+          const b = card.querySelector('.badge');
+          if (b) b.classList.add('val-pulse');
+        }
+        card.dataset.status = svc.status;
+        // Classe de la carte
+        card.className = card.className.replace(/service-(up|degraded|down)/, 'service-' + svc.status);
+        // Icone
+        const icon = card.querySelector('.svc-icon');
+        if (icon) {
+          icon.className = `svc-icon svc-icon-${svc.status}`;
+        }
+        // Latence
+        const lat = card.querySelector('.svc-latency, .text-muted.small');
+        if (lat && lat.closest('.d-flex')) {
+          lat.outerHTML = latencyHtml(svc.latency);
+        }
+        // Détail
+        const det = card.querySelector('.svc-detail');
+        if (det && svc.detail) det.textContent = svc.detail;
+      });
+      // Horodatage
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2,'0');
+      const mm = String(now.getMinutes()).padStart(2,'0');
+      const ss = String(now.getSeconds()).padStart(2,'0');
+      document.getElementById('last-refresh').innerHTML =
+        `<i class="bi bi-arrow-repeat me-1"></i>Rafraîchi à ${hh}:${mm}:${ss}`;
+    })
+    .catch(() => {});
+}
+
+setInterval(refreshStatus, 20000);
+</script>
+{% endblock %}

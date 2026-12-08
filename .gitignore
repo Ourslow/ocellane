@@ -1,0 +1,63 @@
+# Données
+pcap/*.pcap
+pcap/*.pcapng
+# Arkime : PCAP bruts (volumineux)
+arkime/raw/*
+!arkime/raw/.gitkeep
+portal/data/
+reports/*.pdf
+reports/index.json
+
+# Caches régénérés par le portail — pas du code, se recrée automatiquement
+# (pcap-tcp-analysis.py écrase pcap-analysis.json à chaque run ; l'API
+# /api/ioc-graph régénère ioc-graph-output.json à chaque ouverture de /graph)
+scripts/security/pcap-analysis.json
+scripts/security/ioc-graph-output.json
+
+# Elasticsearch data
+elasticsearch/data/
+
+# Sauvegardes (scripts/backup.sh) et CA locale exportée (make proxy-ca)
+backups/
+ocellane-ca.crt
+
+# Secrets
+.env
+.env.local
+.env.bak-*
+*.key
+*.crt
+*.cert
+*.pem
+snort.local.lua
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs locaux
+*.log
+*.err
+
+# Configuration locale Claude Code (preview, creds de dev) + scripts de test jetables
+.claude/
+scratchpad/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Édition Pro : clone local du dépôt privé ocellane-pro (bootstrap du poste de développement)
+# — jamais suivi ici (docs/edition-pro.md)
+/pro/
+
+# Documents internes (stratégie, présentations, archives de gestion de projet) — jamais dans le dépôt public
+private/
+
+# Tickets générés par n8n / create-ticket.py (données d'exploitation)
+tickets/

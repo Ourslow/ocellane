@@ -1,0 +1,22 @@
+[Unit]
+Description=Ocellane Portal (Flask, gunicorn)
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+User=ocellane
+Group=ocellane
+WorkingDirectory=/home/ocellane/ocellane/portal
+EnvironmentFile=/home/ocellane/ocellane/.env
+ExecStartPre=/bin/mkdir -p /home/ocellane/ocellane/logs
+ExecStart=/usr/bin/python3 -m gunicorn -c gunicorn.conf.py app:app
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+StandardOutput=append:/home/ocellane/ocellane/logs/portal.log
+StandardError=append:/home/ocellane/ocellane/logs/portal.log
+
+[Install]
+WantedBy=multi-user.target

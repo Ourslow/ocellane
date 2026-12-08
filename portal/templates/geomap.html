@@ -1,0 +1,578 @@
+{% extends "base.html" %}
+{% block title %}Carte GeoIP — Ocellane{% endblock %}
+{% block page_title %}Carte géographique des menaces{% endblock %}
+
+{% block topbar_actions %}
+<span class="text-muted small">
+  <i class="bi bi-globe me-1"></i>
+  <span id="hdr-countries">{{ unique_countries }}</span> pays ·
+  <span id="hdr-total">{{ total_geo }}</span> événements géolocalisés
+</span>
+{% endblock %}
+
+{# Styles : section 11.3 « Carte GeoIP » de static/css/style.css #}
+
+{% block content %}
+{% if error %}
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-3">
+  <i class="bi bi-exclamation-triangle-fill"></i><div>{{ error }}</div>
+</div>
+{% endif %}
+
+<div class="nw-geo">
+
+  <!-- KPIs -->
+  {% set tc = countries | sum(attribute='critical') %}
+  <div class="nw-kpis">
+    <div class="nw-kpi">
+      <p class="nw-kpi-lbl">Événements géolocalisés</p>
+      <h2 class="nw-kpi-val text-info" id="kv-total">{{ total_geo }}</h2>
+    </div>
+    <div class="nw-kpi">
+      <p class="nw-kpi-lbl">Pays sources</p>
+      <h2 class="nw-kpi-val" style="color:#58a6ff" id="kv-ctries">{{ unique_countries }}</h2>
+    </div>
+    <div class="nw-kpi">
+      <p class="nw-kpi-lbl">Alertes critiques</p>
+      <h2 class="nw-kpi-val text-danger" id="kv-crit">{{ tc }}</h2>
+    </div>
+    <div class="nw-kpi">
+      <p class="nw-kpi-lbl">Menace #1</p>
+      <h2 class="nw-kpi-val" style="color:#e3b341;{% if countries %}font-size:1rem;{% endif %}" id="kv-top">
+        {% if countries %}{{ countries[0].country }}{% else %}—{% endif %}
+      </h2>
+    </div>
+  </div>
+
+  <!-- Map + Sidebar -->
+  <div class="nw-main">
+
+    <!-- MAP CARD -->
+    <div class="nw-map-card">
+
+      <!-- Toolbar pill buttons -->
+      <div class="nw-bar">
+        <span class="nw-bar-lbl">Sévérité</span>
+        <button class="nw-pill on c" id="p-crit" data-sev="critical">
+          <span class="nw-dot-ind" style="background:#f85149"></span>Critique
+        </button>
+        <button class="nw-pill on m" id="p-med"  data-sev="medium">
+          <span class="nw-dot-ind" style="background:#e3b341"></span>Moyen
+        </button>
+        <button class="nw-pill on l" id="p-low"  data-sev="low">
+          <span class="nw-dot-ind" style="background:#79c0ff"></span>Faible
+        </button>
+        <div class="nw-sep"></div>
+        <button class="nw-pill on a" id="p-arcs" data-geo="arcs">
+          <i class="bi bi-share" style="font-size:.7rem"></i>Arcs
+        </button>
+        <div class="nw-bar-push">
+          <button class="nw-pill on" id="p-theme" data-geo="theme">
+            <i class="bi bi-moon-stars" id="thm-ic" style="font-size:.7rem"></i>
+            <span id="thm-lbl">Sombre</span>
+          </button>
+          <button class="nw-pill" data-geo="reset" title="Reset vue">
+            <i class="bi bi-arrows-fullscreen" style="font-size:.7rem"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- SVG map -->
+      <div class="nw-map-body">
+        <svg id="nw-svg" viewBox="0 0 800 400"
+             preserveAspectRatio="xMidYMid slice"
+             xmlns="http://www.w3.org/2000/svg">
+
+          <defs>
+            <!-- Per-severity arc gradients (horizontal, WorldMap component style) -->
+            <linearGradient id="gd-c" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%"   stop-color="#f85149" stop-opacity="0"/>
+              <stop offset="12%"  stop-color="#f85149" stop-opacity=".85"/>
+              <stop offset="88%"  stop-color="#f85149" stop-opacity=".85"/>
+              <stop offset="100%" stop-color="#f85149" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="gd-m" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%"   stop-color="#e3b341" stop-opacity="0"/>
+              <stop offset="12%"  stop-color="#e3b341" stop-opacity=".85"/>
+              <stop offset="88%"  stop-color="#e3b341" stop-opacity=".85"/>
+              <stop offset="100%" stop-color="#e3b341" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="gd-l" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%"   stop-color="#79c0ff" stop-opacity="0"/>
+              <stop offset="12%"  stop-color="#79c0ff" stop-opacity=".85"/>
+              <stop offset="88%"  stop-color="#79c0ff" stop-opacity=".85"/>
+              <stop offset="100%" stop-color="#79c0ff" stop-opacity="0"/>
+            </linearGradient>
+            <!-- Dot fade mask (WorldMap top/bottom fade) -->
+            <linearGradient id="mask-y" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%"   stop-color="white" stop-opacity="0"/>
+              <stop offset="10%"  stop-color="white" stop-opacity="1"/>
+              <stop offset="90%"  stop-color="white" stop-opacity="1"/>
+              <stop offset="100%" stop-color="white" stop-opacity="0"/>
+            </linearGradient>
+            <mask id="edge-mask">
+              <rect width="800" height="400" fill="url(#mask-y)"/>
+            </mask>
+            <!-- Glow filters -->
+            <filter id="glow-sm" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="1.5" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="glow-lg" x="-100%" y="-100%" width="300%" height="300%">
+              <feGaussianBlur stdDeviation="3" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+
+          <!-- Background rectangle -->
+          <rect id="nw-bg" width="800" height="400" fill="#0a0e16"/>
+
+          <!-- Layers (populated by JS in order) -->
+          <g id="lyr-dots"  mask="url(#edge-mask)"></g>
+          <g id="lyr-arcs"></g>
+          <g id="lyr-halos"></g>
+          <g id="lyr-mkrs"></g>
+          <g id="lyr-adots"></g>
+          <g id="lyr-paris"></g>
+        </svg>
+
+        <!-- Floating legend -->
+        <div class="nw-legend" id="nw-legend">
+          <div class="nw-lgr"><span class="nw-lgd" style="background:#f85149"></span> Critique</div>
+          <div class="nw-lgr"><span class="nw-lgd" style="background:#e3b341"></span> Moyen</div>
+          <div class="nw-lgr"><span class="nw-lgd" style="background:#79c0ff"></span> Faible</div>
+          <div class="nw-lgs"></div>
+          <div class="nw-lgr">
+            <span class="nw-lgd" style="background:#3fb950;border:1.5px solid rgba(255,255,255,.35)"></span>
+            Paris (cible)
+          </div>
+        </div>
+      </div>
+
+      <!-- Status bar -->
+      <div class="nw-statusbar">
+        <div class="nw-live"><span class="nw-ldot"></span> Live</div>
+        <span id="nw-ts">—</span>
+        <span>Actualisation dans <span id="nw-cd">30</span>s</span>
+      </div>
+    </div><!-- /map card -->
+
+    <!-- SIDEBAR -->
+    <div class="nw-sidebar">
+      <div class="nw-sb-hdr">
+        <i class="bi bi-bar-chart-line me-1"></i> Top pays sources
+        <span class="badge bg-secondary ms-1" id="sb-badge">0</span>
+      </div>
+      <div class="nw-sb-body" id="sb-list">
+        <div class="text-secondary text-center mt-4 small">Chargement…</div>
+      </div>
+    </div>
+
+  </div><!-- /nw-main -->
+</div><!-- /nw-geo -->
+
+<div class="nw-tip" id="nw-tip"></div>
+
+<!-- Server-side initial data (zero-wait first render) -->
+<script id="geo-data" type="application/json">{{ countries | tojson }}</script>
+
+<script src="{{ url_for('static', filename='geo/d3.min.js') }}"></script>
+<script src="{{ url_for('static', filename='geo/topojson.min.js') }}"></script>
+<script nonce="{{ csp_nonce }}">
+'use strict';
+// ─── SVG viewBox size & projection ────────────────────────────────────────────
+// Exact same projection as the WorldMap React component
+const VW = 800, VH = 400;
+const proj = (lat, lon) => ({
+  x: (lon + 180) * (VW / 360),
+  y: (90 - lat)  * (VH / 180)
+});
+const PARIS_PT = proj(48.8566, 2.3522);
+
+// ─── Severity colors ──────────────────────────────────────────────────────────
+const CC = '#f85149', CM = '#e3b341', CL = '#79c0ff', CT = '#3fb950';
+const GRADS = { critical:'gd-c', medium:'gd-m', low:'gd-l' };
+
+function sevKey(d)   { return d.critical > 0 ? 'critical' : d.medium > 0 ? 'medium' : 'low'; }
+function sevColor(d) { return d.critical > 0 ? CC : d.medium > 0 ? CM : CL; }
+function flag(iso) {
+  if (!iso || iso.length !== 2) return '🌐';
+  return [...iso.toUpperCase()].map(c => String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65)).join('');
+}
+function fmt(n) { return n != null ? (+n).toLocaleString('fr-FR') : '—'; }
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let GEO_DATA = [], TOTAL_GEO = {{ total_geo }};
+let SEV = { critical: true, medium: true, low: true };
+let ARCS_ON = true, DARK = true;
+let ANIM_DOTS = [];
+let _cd = 30, _cdTimer = null;
+
+// ─── SVG element factory ──────────────────────────────────────────────────────
+const NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs = {}) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+
+// ─── Layer references ─────────────────────────────────────────────────────────
+const lDots   = document.getElementById('lyr-dots');
+const lArcs   = document.getElementById('lyr-arcs');
+const lHalos  = document.getElementById('lyr-halos');
+const lMkrs   = document.getElementById('lyr-mkrs');
+const lADots  = document.getElementById('lyr-adots');
+const lParis  = document.getElementById('lyr-paris');
+
+// ─── Bezier arc geometry ──────────────────────────────────────────────────────
+function ctrlPt(p0, p2) {
+  return { x: (p0.x + p2.x) / 2, y: Math.min(p0.y, p2.y) - 55 };
+}
+function arcD(p0, p2) {
+  const c = ctrlPt(p0, p2);
+  return `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} Q ${c.x.toFixed(1)} ${c.y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+}
+function bezierAt(p0, cp, p2, t) {
+  const mt = 1 - t;
+  return {
+    x: mt * mt * p0.x + 2 * mt * t * cp.x + t * t * p2.x,
+    y: mt * mt * p0.y + 2 * mt * t * cp.y + t * t * p2.y
+  };
+}
+
+// ─── Dotted world map (WorldMap component technique) ─────────────────────────
+async function buildDottedMap() {
+  try {
+    const world    = await d3.json('/static/geo/countries-110m.json');
+    const features = topojson.feature(world, world.objects.countries);
+
+    // Render countries to off-screen canvas to identify land pixels
+    const canvas = Object.assign(document.createElement('canvas'), { width: VW, height: VH });
+    const ctx    = canvas.getContext('2d');
+
+    // D3 equirectangular matching our manual proj: scale=400/π, translate=[VW/2,VH/2]
+    const d3proj = d3.geoEquirectangular().scale(400 / Math.PI).translate([VW / 2, VH / 2]);
+    const pathFn = d3.geoPath().projection(d3proj).context(ctx);
+
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, VH);
+    ctx.fillStyle = '#fff';
+    features.features.forEach(f => { ctx.beginPath(); pathFn(f); ctx.fill(); });
+
+    const img = ctx.getImageData(0, 0, VW, VH).data;
+
+    // Diagonal dot grid (same grid style as dotted-map library)
+    const SP = 7;   // spacing between dots in px
+    const frag = document.createDocumentFragment();
+    for (let row = 0; row * SP < VH; row++) {
+      const y  = row * SP + SP / 2;
+      const xo = (row % 2) * (SP / 2);   // diagonal stagger
+      for (let col = 0; col * SP < VW; col++) {
+        const x  = col * SP + xo + SP / 2;
+        if (x >= VW) continue;
+        const px = Math.min(Math.round(x), VW - 1);
+        const py = Math.min(Math.round(y), VH - 1);
+        if (img[(py * VW + px) * 4] > 128) {  // land pixel
+          frag.appendChild(svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: '1.7' }));
+        }
+      }
+    }
+    lDots.setAttribute('fill', DARK ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.2)');
+    lDots.appendChild(frag);
+  } catch (e) {
+    console.warn('[Geomap] dots:', e);
+  }
+}
+
+// ─── Paris target ─────────────────────────────────────────────────────────────
+function buildParis() {
+  lParis.innerHTML = '';
+  const { x, y } = PARIS_PT;
+
+  // Expanding rings (two offset rings like WorldMap pulsing circles)
+  [[20, '3s', '0s'], [14, '3s', '1.2s']].forEach(([maxR, dur, begin]) => {
+    const ring = svgEl('circle', { cx: x, cy: y, r: '3', fill: CT, opacity: '.5' });
+    ring.innerHTML = `
+      <animate attributeName="r" from="3" to="${maxR}" dur="${dur}" begin="${begin}" repeatCount="indefinite"/>
+      <animate attributeName="opacity" from="0.5" to="0" dur="${dur}" begin="${begin}" repeatCount="indefinite"/>`;
+    lParis.appendChild(ring);
+  });
+
+  // Solid center dot
+  lParis.appendChild(svgEl('circle', { cx: x, cy: y, r: '4', fill: CT, filter: 'url(#glow-sm)' }));
+  lParis.appendChild(svgEl('circle', { cx: x, cy: y, r: '2.2', fill: '#fff', opacity: '.9' }));
+}
+
+// ─── Render attack arcs + markers ─────────────────────────────────────────────
+function renderAttacks(data) {
+  lArcs.innerHTML = '';
+  lHalos.innerHTML = '';
+  lMkrs.innerHTML  = '';
+  lADots.innerHTML = '';
+  ANIM_DOTS = [];
+
+  const visible = data.filter(d => SEV[sevKey(d)]);
+  const STAGGER = 250; // ms between arc draw starts
+
+  visible.forEach((d, i) => {
+    const p0    = proj(d.lat, d.lon);
+    const cp_   = ctrlPt(p0, PARIS_PT);
+    const color = sevColor(d);
+    const grad  = GRADS[sevKey(d)];
+    const phaseOff = (i * 0.37 + Math.random() * 0.2) % 1;
+
+    // ── Arcs ──────────────────────────────────────────────────────
+    if (ARCS_ON) {
+      // Glow arc (wide, blurred backdrop)
+      lArcs.appendChild(svgEl('path', {
+        d: arcD(p0, PARIS_PT), fill: 'none',
+        stroke: color, 'stroke-width': '4', 'stroke-opacity': '.1',
+        filter: 'url(#glow-lg)'
+      }));
+
+      // Main arc with gradient
+      const arcPath = svgEl('path', {
+        d: arcD(p0, PARIS_PT), fill: 'none',
+        stroke: `url(#${grad})`, 'stroke-width': '1.4',
+        'stroke-linecap': 'round'
+      });
+      lArcs.appendChild(arcPath);
+
+      // Draw-on animation via stroke-dashoffset
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const len = arcPath.getTotalLength();
+        arcPath.style.strokeDasharray  = len;
+        arcPath.style.strokeDashoffset = len;
+        arcPath.animate(
+          [{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
+          { duration: 1400, delay: i * STAGGER, easing: 'ease-in-out', fill: 'forwards' }
+        );
+      }));
+
+      // Moving attack dot
+      const dotEl = svgEl('circle', {
+        cx: p0.x, cy: p0.y, r: '3.5', fill: color,
+        opacity: '0', filter: 'url(#glow-sm)'
+      });
+      lADots.appendChild(dotEl);
+      ANIM_DOTS.push({ el: dotEl, p0, cp: cp_, p2: PARIS_PT, phase: phaseOff, speed: 3200 + (i % 4) * 400 });
+    }
+
+    // ── Pulsing halo (WorldMap source circle effect) ───────────────
+    const maxR = Math.max(8, Math.min(22, 6 + Math.log1p(d.count) * 2.2));
+    const halo = svgEl('circle', { cx: p0.x, cy: p0.y, r: '3', fill: color, opacity: '.35' });
+    halo.innerHTML = `
+      <animate attributeName="r" from="3" to="${maxR}" dur="2.5s" begin="${(i * 0.35) % 2}s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" from="0.4" to="0" dur="2.5s" begin="${(i * 0.35) % 2}s" repeatCount="indefinite"/>`;
+    lHalos.appendChild(halo);
+
+    // ── Country circle marker ──────────────────────────────────────
+    const r = Math.max(5, Math.min(18, 5 + Math.log1p(d.count) * 2.5));
+    const cir = svgEl('circle', {
+      cx: p0.x, cy: p0.y, r,
+      fill: color, 'stroke': 'rgba(255,255,255,0.35)', 'stroke-width': '1.2',
+      cursor: 'pointer', filter: 'url(#glow-sm)'
+    });
+    // Store data attrs for tooltip
+    Object.assign(cir.dataset, {
+      iso: d.iso, country: d.country,
+      count: d.count, crit: d.critical, med: d.medium, low: d.low, color
+    });
+    cir.addEventListener('mouseenter', onEnter);
+    cir.addEventListener('mouseleave', onLeave);
+    cir.addEventListener('mousemove',  onMove);
+    cir.addEventListener('click', () => { window.location = '/alerts?q=' + encodeURIComponent(d.country); });
+    lMkrs.appendChild(cir);
+  });
+}
+
+// ─── Tooltip ──────────────────────────────────────────────────────────────────
+const tip = document.getElementById('nw-tip');
+
+function onEnter(e) {
+  const d = e.currentTarget.dataset;
+  tip.innerHTML = `
+    <div class="nw-tip-h">${flag(d.iso)} ${d.country}</div>
+    <div class="nw-tip-r"><span style="color:${CC}">● Critique</span><b>${fmt(d.crit)}</b></div>
+    <div class="nw-tip-r"><span style="color:${CM}">● Moyen</span><b>${fmt(d.med)}</b></div>
+    <div class="nw-tip-r"><span style="color:${CL}">● Faible</span><b>${fmt(d.low)}</b></div>
+    <div class="nw-tip-hint"><i class="bi bi-box-arrow-up-right me-1"></i>Cliquer pour les alertes</div>`;
+  tip.className = DARK ? 'nw-tip' : 'nw-tip light';
+  tip.style.display = 'block';
+  positionTip(e);
+}
+function onLeave()  { tip.style.display = 'none'; }
+function onMove(e)  { positionTip(e); }
+function positionTip(e) {
+  const x = e.clientX + 15, y = e.clientY - 10;
+  tip.style.left = (x + 170 > window.innerWidth  ? x - 185 : x) + 'px';
+  tip.style.top  = (y + 150 > window.innerHeight ? y - 165 : y) + 'px';
+}
+
+// ─── Animation loop (dot travel along bezier arc) ─────────────────────────────
+function animLoop(ts) {
+  for (const d of ANIM_DOTS) {
+    const t     = ((ts / d.speed) + d.phase) % 1;
+    const pos   = bezierAt(d.p0, d.cp, d.p2, t);
+    const alpha = t < 0.07 ? t / 0.07 : t > 0.88 ? (1 - t) / 0.12 : 1;
+    d.el.setAttribute('cx', pos.x.toFixed(1));
+    d.el.setAttribute('cy', pos.y.toFixed(1));
+    d.el.setAttribute('opacity', (alpha * 0.95).toFixed(2));
+  }
+  requestAnimationFrame(animLoop);
+}
+
+// ─── KPIs + sidebar ───────────────────────────────────────────────────────────
+function updateKPIs(data, total) {
+  const crit = data.reduce((s, d) => s + d.critical, 0);
+  const top  = data[0];
+  document.getElementById('kv-total').textContent   = fmt(total);
+  document.getElementById('kv-ctries').textContent  = data.length;
+  document.getElementById('kv-crit').textContent    = fmt(crit);
+  document.getElementById('hdr-total').textContent  = fmt(total);
+  document.getElementById('hdr-countries').textContent = data.length;
+  if (top) {
+    document.getElementById('kv-top').textContent = flag(top.iso) + ' ' + top.country;
+    document.getElementById('kv-top').style.fontSize = '1rem';
+  }
+  document.getElementById('nw-ts').textContent =
+    new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function renderSidebar(data) {
+  const el = document.getElementById('sb-list');
+  document.getElementById('sb-badge').textContent = data.length;
+  if (!data.length) {
+    el.innerHTML = '<div class="text-secondary text-center mt-4 small">Aucune donnée géolocalisée</div>';
+    return;
+  }
+  const max = data[0]?.count || 1;
+  el.innerHTML = data.slice(0, 25).map(d => {
+    const color = sevColor(d);
+    const pct   = Math.round((d.count / max) * 100);
+    const bgs   = [];
+    if (d.critical) bgs.push(`<span class="nw-sb-bg" style="color:${CC}">⬤ ${d.critical}</span>`);
+    if (d.medium)   bgs.push(`<span class="nw-sb-bg" style="color:${CM}">⬤ ${d.medium}</span>`);
+    if (d.low)      bgs.push(`<span class="nw-sb-bg" style="color:${CL}">⬤ ${d.low}</span>`);
+    return `
+      <div class="nw-sb-item" data-country="${String(d.country).replace(/"/g, '&quot;')}">
+        <span class="nw-sb-flag">${flag(d.iso)}</span>
+        <div class="nw-sb-info">
+          <div class="nw-sb-name">${d.country}</div>
+          <div class="nw-sb-sev">${bgs.join('')}</div>
+          <div class="nw-sb-bar"><div class="nw-sb-fill" style="width:${pct}%;background:${color}"></div></div>
+        </div>
+        <span class="nw-sb-cnt" style="background:${color}22;color:${color}">${fmt(d.count)}</span>
+      </div>`;
+  }).join('');
+}
+
+function highlightCountry(name) {
+  // Flash the corresponding circle
+  const circles = lMkrs.querySelectorAll('circle');
+  for (const c of circles) {
+    if (c.dataset.country === name) {
+      c.animate([{ r: c.getAttribute('r') }, { r: +c.getAttribute('r') + 5 }, { r: c.getAttribute('r') }],
+                { duration: 600, easing: 'ease-out' });
+    }
+  }
+}
+
+// ─── Controls ─────────────────────────────────────────────────────────────────
+// Boutons et liste pays : attributs data-* + délégation (pas d'onclick inline, interdit par la CSP)
+document.addEventListener('click', function (e) {
+  const sev = e.target.closest('[data-sev]');
+  if (sev) return togSev(sev.dataset.sev, sev);
+  const geo = e.target.closest('[data-geo]');
+  if (geo) {
+    if (geo.dataset.geo === 'arcs') togArcs(geo);
+    else if (geo.dataset.geo === 'theme') togTheme();
+    else if (geo.dataset.geo === 'reset') resetFlash();
+    return;
+  }
+  const c = e.target.closest('[data-country]');
+  if (c) highlightCountry(c.dataset.country);
+});
+
+function togSev(sev, btn) {
+  SEV[sev] = !SEV[sev];
+  btn.classList.toggle('on', SEV[sev]);
+  renderAttacks(GEO_DATA);
+}
+
+function togArcs(btn) {
+  ARCS_ON = !ARCS_ON;
+  btn.classList.toggle('on', ARCS_ON);
+  renderAttacks(GEO_DATA);
+}
+
+function togTheme() {
+  DARK = !DARK;
+  document.getElementById('nw-bg').setAttribute('fill', DARK ? '#0a0e16' : '#f0f4f8');
+  lDots.setAttribute('fill', DARK ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.2)');
+  document.getElementById('nw-legend').className = DARK ? 'nw-legend' : 'nw-legend light';
+  document.getElementById('thm-ic').className    = DARK ? 'bi bi-moon-stars' : 'bi bi-sun';
+  document.getElementById('thm-lbl').textContent  = DARK ? 'Sombre' : 'Clair';
+  document.getElementById('p-theme').classList.toggle('on', DARK);
+}
+
+function resetFlash() {
+  const svg = document.getElementById('nw-svg');
+  svg.style.transition = 'opacity .15s';
+  svg.style.opacity    = '.5';
+  setTimeout(() => { svg.style.opacity = '1'; }, 180);
+}
+
+// ─── Data fetch ───────────────────────────────────────────────────────────────
+function renderAll(data, total) {
+  GEO_DATA  = data;
+  TOTAL_GEO = total;
+  renderAttacks(data);
+  updateKPIs(data, total);
+  renderSidebar(data);
+  buildParis();
+}
+
+async function fetchGeo() {
+  try {
+    const r = await fetch('/api/geo');
+    const j = await r.json();
+    renderAll(j.countries || [], j.total || j.total_geo || 0);
+  } catch (e) {
+    console.error('[Geomap] fetch:', e);
+  }
+}
+
+// ─── Countdown ────────────────────────────────────────────────────────────────
+function startCountdown() {
+  _cd = 30;
+  if (_cdTimer) clearInterval(_cdTimer);
+  _cdTimer = setInterval(() => {
+    document.getElementById('nw-cd').textContent = --_cd;
+    if (_cd <= 0) { _cd = 30; fetchGeo(); }
+  }, 1000);
+}
+
+// ─── Bootstrap ────────────────────────────────────────────────────────────────
+(async () => {
+  // Load initial Jinja2 data instantly (no wait)
+  try {
+    GEO_DATA  = JSON.parse(document.getElementById('geo-data').textContent);
+  } catch (e) {}
+
+  // Start animation loop
+  requestAnimationFrame(animLoop);
+
+  // Generate dotted world map (async D3 canvas)
+  buildDottedMap();
+
+  // Render initial data
+  renderAll(GEO_DATA, TOTAL_GEO);
+
+  // Fetch fresh from ES
+  fetchGeo();
+
+  // Start 30s countdown
+  startCountdown();
+})();
+</script>
+{% endblock %}

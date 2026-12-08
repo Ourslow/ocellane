@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ocellane — Voyez ce qui se passe sur votre réseau</title>
+<meta name="description" content="Une sonde open-source qui montre ce qui ralentit votre réseau et ce qui le menace. Installée chez vous en 30 minutes, pour les PME et les infogérants.">
+<meta property="og:title" content="Ocellane — Voyez ce qui se passe sur votre réseau">
+<meta property="og:description" content="Une sonde open-source qui montre ce qui ralentit votre réseau et ce qui le menace. Installée chez vous en 30 minutes, pour les PME et les infogérants.">
+<meta property="og:image" content="assets/img/og.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0a0e16">
+<meta name="application-name" content="Ocellane">
+<link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="Ocellane — accueil">
+      <span class="logo"><img src="assets/img/logo-mark.svg" alt="" width="30" height="30"></span>
+      <span>Ocellane</span>
+    </a>
+    <ul id="menu">
+      <li><a href="index.html#benefices">Pourquoi</a></li>
+      <li><a href="index.html#portail">Le portail</a></li>
+      <li><a href="index.html#demarrer">Démarrer</a></li>
+      <li><a href="index.html#editions">Éditions</a></li>
+      <li><a href="technique.html">Technique</a></li>
+    </ul>
+    <div class="cta">
+      <a class="btn btn-ghost" href="https://github.com/Ourslow/ocellane" rel="noopener">GitHub</a>
+      <a class="btn btn-primary" href="technique.html#install">Installer</a>
+      <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ═══ Hero ═══ -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Sonde réseau open-source</div>
+      <h1>Voyez ce qui se passe <span>sur votre réseau.</span></h1>
+      <p class="lead">Ce qui ralentit. Ce qui menace. Sur un seul écran, chez vous.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="technique.html#install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg>Installer en 30 minutes</a>
+        <a class="btn btn-ghost" href="#portail">Voir le portail</a>
+      </div>
+      <p class="fine">Gratuit et open-source (AGPL v3). Aucune donnée ne sort de votre réseau.</p>
+    </div>
+    <div class="shot">
+      <div class="bar"><i></i><i></i><i></i><span>https://sonde.pme.lan — Dashboard · 24 h</span></div>
+      <img src="assets/img/home.webp" width="1400" height="972" alt="Portail Ocellane : état du réseau, trafic, alertes, temps de réponse" fetchpriority="high">
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Bénéfices ═══ -->
+<section id="benefices" style="padding-top:0">
+  <div class="wrap">
+    <div class="grid g3">
+      <div class="card benefit rv"><div class="ic big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Ça rame ?</h3><p>Vous savez si c'est le réseau ou l'application, et depuis quand.</p></div>
+      <div class="card benefit rv"><div class="ic big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Une attaque ?</h3><p>Trois moteurs de détection surveillent le même trafic et vous alertent.</p></div>
+      <div class="card benefit rv"><div class="ic big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h3>Vos données ?</h3><p>Elles restent chez vous. Tout tourne sur la sonde, rien ne sort.</p></div>
+    </div>
+    <div class="stats rv" style="margin-top:2.2rem">
+      <div><b>30 <em>min</em></b><span>pour voir vos premiers flux</span></div>
+      <div><b>1</b><span>machine virtuelle, une commande</span></div>
+      <div><b>100 <em>%</em></b><span>sur site</span></div>
+      <div><b>0 <em>€</em></b><span>l'édition Community</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Pour qui ═══ -->
+<section id="pour-qui" style="background:var(--bg-2);border-block:1px solid var(--border)">
+  <div class="wrap">
+    <div class="center rv"><div class="eyebrow">Pour qui</div><h2>Pour ceux qui n'ont pas de SOC.</h2></div>
+    <div class="grid g3" style="margin-top:2rem">
+      <div class="card rv"><h3>PME</h3><p>50 à 500 postes, un à trois sites, une petite équipe informatique.</p></div>
+      <div class="card rv"><h3>Infogérants (MSP)</h3><p>Une sonde par client, la même vue partout.</p></div>
+      <div class="card rv"><h3>Grands réseaux</h3><p>Les agences et sites secondaires que l'outil central ne couvre pas.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Portail (captures) ═══ -->
+<section id="portail">
+  <div class="wrap">
+    <div class="center rv">
+      <div class="eyebrow">Le portail</div>
+      <h2>Une question, une page.</h2>
+    </div>
+    <div class="tabs rv" role="tablist" aria-label="Pages du portail" style="margin-top:2rem">
+      <button role="tab" aria-selected="true" aria-controls="p-home">Accueil</button>
+      <button role="tab" aria-selected="false" aria-controls="p-flows">Flux &amp; performance</button>
+      <button role="tab" aria-selected="false" aria-controls="p-sla">SLA</button>
+      <button role="tab" aria-selected="false" aria-controls="p-ip">Pivot IP</button>
+      <button role="tab" aria-selected="false" aria-controls="p-status">Statut</button>
+      <button role="tab" aria-selected="false" aria-controls="p-light">Thème clair</button>
+    </div>
+    <div class="panels rv">
+      <div class="panel active" id="p-home" role="tabpanel">
+        <div class="shot"><div class="bar"><i></i><i></i><i></i><span>/ — Dashboard</span></div><img src="assets/img/home.webp" width="1400" height="972" alt="Accueil : bandeau de triage, KPIs, volume réseau, top talkers, temps de réponse, santé TCP, alertes" loading="lazy"></div>
+        <div class="cap"><span><b>Le réseau va bien, là, maintenant ?</b></span></div>
+      </div>
+      <div class="panel" id="p-flows" role="tabpanel">
+        <div class="shot"><div class="bar"><i></i><i></i><i></i><span>/flows — Flux &amp; performance</span></div><img src="assets/img/flows.webp" width="1400" height="972" alt="Flux et performance : top sources et ports, volume, Application Response Time p50/p95/p99 par service" loading="lazy"></div>
+        <div class="cap"><span><b>Qui consomme, et est-ce que ça rame ?</b></span></div>
+      </div>
+      <div class="panel" id="p-sla" role="tabpanel">
+        <div class="shot"><div class="bar"><i></i><i></i><i></i><span>/sla — Compliance</span></div><img src="assets/img/sla.webp" width="1400" height="972" alt="SLA : jauges de conformité HTTP, DNS, TCP, timeline par jour, sondes actives" loading="lazy"></div>
+        <div class="cap"><span><b>Le service a-t-il tenu ses engagements ?</b></span></div>
+      </div>
+      <div class="panel" id="p-ip" role="tabpanel">
+        <div class="shot"><div class="bar"><i></i><i></i><i></i><span>/ip/10.0.3.14 — Pivot</span></div><img src="assets/img/ip.webp" width="1400" height="972" alt="Pivot IP : contexte NetBox (serveur, site, VLAN, rôle) et widgets de performance de l'hôte" loading="lazy"></div>
+        <div class="cap"><span><b>C'est quoi, cette adresse ?</b></span></div>
+      </div>
+      <div class="panel" id="p-status" role="tabpanel">
+        <div class="shot"><div class="bar"><i></i><i></i><i></i><span>/status — Santé de la sonde</span></div><img src="assets/img/status.webp" width="1400" height="875" alt="Statut : état des services de la sonde, latences, sondes actives" loading="lazy"></div>
+        <div class="cap"><span><b>La sonde elle-même va bien ?</b></span></div>
+      </div>
+      <div class="panel" id="p-light" role="tabpanel">
+        <div class="shot"><div class="bar"><i></i><i></i><i></i><span>/ — thème clair</span></div><img src="assets/img/light.webp" width="1400" height="875" alt="Le même portail en thème clair" loading="lazy"></div>
+        <div class="cap"><span><b>Thème clair ou sombre, français ou anglais.</b></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══ Démarrer ═══ -->
+<section id="demarrer" style="background:var(--bg-2);border-block:1px solid var(--border)">
+  <div class="wrap">
+    <div class="center rv"><div class="eyebrow">Démarrer</div><h2>Trois étapes. Pas un projet.</h2></div>
+    <div class="steps rv" style="margin-top:2.5rem">
+      <div class="step"><h3>Branchez</h3><p>Une machine virtuelle et une copie du trafic (port miroir).</p></div>
+      <div class="step"><h3>Lancez</h3><p>Une commande : <code>./install.sh</code></p></div>
+      <div class="step"><h3>Regardez</h3><p>Flux, temps de réponse et alertes arrivent en quelques minutes.</p></div>
+    </div>
+    <p class="center rv" style="margin-top:2rem"><a class="btn btn-ghost" href="technique.html#install">Voir l'installation en détail</a></p>
+  </div>
+</section>
+
+<!-- ═══ Éditions ═══ -->
+<section id="editions">
+  <div class="wrap">
+    <div class="center rv"><div class="eyebrow">Éditions</div><h2>Gratuit pour voir. Pro pour gagner du temps.</h2></div>
+    <div class="plans two rv" style="margin-top:2.5rem">
+      <div class="plan">
+        <div class="tag">Community</div>
+        <div class="price">0 € <small>· open-source, sans limite</small></div>
+        <ul>
+          <li>La sonde complète : flux, performance, détection</li>
+          <li>Le portail et les tableaux de bord</li>
+          <li>Installation, sauvegarde, mise à jour</li>
+        </ul>
+        <a class="btn btn-ghost" href="technique.html#install">Installer</a>
+      </div>
+      <div class="plan hl">
+        <div class="tag">Pro</div>
+        <div class="price">Abonnement <small>· par sonde · en bêta</small></div>
+        <ul>
+          <li>Une IA locale qui explique les alertes</li>
+          <li>Des rapports prêts pour la direction</li>
+          <li>Conformité, comptes et rôles, support</li>
+        </ul>
+        <a class="btn btn-primary" href="https://github.com/Ourslow/ocellane/issues/new?template=beta-pro.yml" rel="noopener">Rejoindre la bêta Pro</a>
+      </div>
+    </div>
+    <p class="center muted rv" style="margin-top:1.4rem">Le détail des fonctions, l'architecture et les limites : <a href="technique.html">page Technique</a>.</p>
+  </div>
+</section>
+
+<!-- ═══ CTA ═══ -->
+<section class="cta-final">
+  <div class="wrap rv">
+    <h2>Voyez votre réseau ce soir.</h2>
+    <p class="lead">Une machine, une commande, trente minutes.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="technique.html#install">Installer Ocellane</a>
+      <a class="btn btn-ghost" href="https://github.com/Ourslow/ocellane" rel="noopener">Lire le code</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 Ocellane · licence AGPL v3 · projet open-source français</div>
+    <nav>
+      <a href="technique.html">Technique</a>
+      <a href="https://github.com/Ourslow/ocellane" rel="noopener">GitHub</a>
+      <a href="https://github.com/Ourslow/ocellane/blob/main/README.md" rel="noopener">Documentation</a>
+      <a href="https://github.com/Ourslow/ocellane/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>
+      <a href="https://github.com/Ourslow/ocellane/issues/new/choose" rel="noopener">Contact</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>
