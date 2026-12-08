@@ -22,6 +22,8 @@ Aujourd'hui, il faut une machine Ubuntu, `git` et une trentaine de minutes. Dema
 
 Chaque alerte et chaque incident ouvrent tout ce qui permet de la vérifier, sans recopier d'adresse ni de date.
 
+État : fait pour les alertes (voir [Vérifier une alerte](docs/alerts.md#vérifier-une-alerte)) ; reste la page des incidents et le dossier de preuves de la Pro.
+
 | Community | Pro |
 |---|---|
 | Sur la fiche d'une alerte : les connexions et journaux Zeek liés (Community ID), les autres moteurs qui ont vu la même session, les flux de la même paire d'hôtes. | Dossier de preuves exporté en un fichier (résumé PDF, journaux, PCAP et empreintes) et joint au ticket ITSM. |

@@ -227,13 +227,13 @@
                   <i class="bi bi-stars"></i>
                 </button>
                 {% endif %}
-                {% if a.engine == 'suricata' and a.community_id %}
                 <button type="button" class="btn-ai-icon correlate-btn"
-                        title="Corréler avec Zeek (Community ID)"
-                        data-cid="{{ a.community_id }}">
-                  <i class="bi bi-link-45deg"></i>
+                        aria-label="Voir les preuves de cette alerte"
+                        title="Preuves : flux, journaux, paquets"
+                        data-cid="{{ a.community_id or '' }}" data-src="{{ a.src_ip }}"
+                        data-dst="{{ a.dest_ip }}" data-at="{{ a.timestamp }}">
+                  <i class="bi bi-search"></i>
                 </button>
-                {% endif %}
               </div>
             </td>
           </tr>
@@ -305,14 +305,14 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">
-          <i class="bi bi-link-45deg me-2" style="color:var(--accent)"></i>Corrélation multi-moteurs
+          <i class="bi bi-search me-2" style="color:var(--accent)"></i>Preuves de l'alerte
         </h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body" id="correlate-modal-body"></div>
       <div class="modal-footer">
         <span class="text-muted small me-auto">
-          <i class="bi bi-diagram-2 me-1"></i>Zeek conn.log × Suricata EVE JSON via Community ID
+          <i class="bi bi-diagram-2 me-1"></i>Zeek, Suricata, Snort et capture, croisés par Community ID et par paire d'hôtes
         </span>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>
       </div>
@@ -397,7 +397,7 @@ function renderAlertRow(a) {
                   data-alert='${JSON.stringify(a).replace(/'/g, "&#39;")}'>
             <i class="bi bi-stars"></i>
           </button>` : ''}
-          ${a.engine === 'suricata' && a.community_id ? `<button type="button" class="btn-ai-icon correlate-btn" title="Corréler avec Zeek (Community ID)" data-cid="${esc(a.community_id)}"><i class="bi bi-link-45deg"></i></button>` : ''}
+          <button type="button" class="btn-ai-icon correlate-btn" aria-label="Voir les preuves de cette alerte" title="Preuves : flux, journaux, paquets" data-cid="${esc(a.community_id||'')}" data-src="${esc(a.src_ip)}" data-dst="${esc(a.dest_ip)}" data-at="${esc(a.timestamp)}"><i class="bi bi-search"></i></button>
         </div>
       </td>
     </tr>`;
@@ -543,101 +543,157 @@ function fmtBytes(b) {
 
 let _correlateReqId = 0;
 
+function sevBadge(sev) {
+  return sev === 1 ? '<span class="sev sev-crit">Critique</span>'
+       : sev === 2 ? '<span class="sev sev-med">Moyen</span>' : '<span class="sev sev-low">Faible</span>';
+}
+
+function engBadge(engine) {
+  return engine === 'suricata' ? '<span class="badge engine-suricata">Suricata</span>' : '<span class="badge engine-snort">Snort</span>';
+}
+
+function flowTable(f) {
+  const dur = f.duration != null ? Number(f.duration).toFixed(3) + ' s' : '—';
+  const state = f.conn_state || '—';
+  return `
+    <div class="table-responsive mb-3">
+      <table class="table table-sm table-borderless mb-0" style="font-size:.85rem">
+        <tr>
+          <td class="text-muted" style="width:110px">Flux</td>
+          <td class="fw-mono">${esc(f.src_ip)}<span class="text-muted">:${esc(f.src_port)}</span>
+            <i class="bi bi-arrow-right mx-2 text-muted" style="font-size:.7rem"></i>
+            ${esc(f.dst_ip)}<span class="text-muted">:${esc(f.dst_port)}</span></td>
+        </tr>
+        <tr>
+          <td class="text-muted">Protocole</td>
+          <td><span class="badge bg-dark border">${esc((f.proto||'').toUpperCase())}</span>
+            ${f.service && f.service !== '—' ? `<span class="badge bg-dark border ms-1">${esc(f.service)}</span>` : ''}</td>
+        </tr>
+        <tr><td class="text-muted">Durée</td><td class="fw-mono">${dur}</td></tr>
+        <tr>
+          <td class="text-muted">Trafic</td>
+          <td class="fw-mono small">
+            <i class="bi bi-arrow-up text-warning" style="font-size:.7rem"></i> ${fmtBytes(f.orig_bytes)} (${f.orig_pkts||0} pkt)
+            &nbsp;<i class="bi bi-arrow-down text-info" style="font-size:.7rem"></i> ${fmtBytes(f.resp_bytes)} (${f.resp_pkts||0} pkt)
+          </td>
+        </tr>
+        <tr>
+          <td class="text-muted">État</td>
+          <td><span class="badge bg-dark border fw-mono">${esc(state)}</span>
+            ${CONN_STATES[state] ? `<small class="text-muted ms-2">${esc(CONN_STATES[state])}</small>` : ''}</td>
+        </tr>
+      </table>
+    </div>`;
+}
+
+function alertCards(list) {
+  return list.map(a => `
+    <div class="d-flex align-items-start gap-2 mb-2 p-2 rounded" style="background:var(--bg-surface);border:1px solid var(--border)">
+      ${engBadge(a.engine)} ${sevBadge(a.severity)}
+      <div class="small">
+        <div class="fw-medium" data-pivot="sig">${esc(a.signature)}</div>
+        <div class="text-muted fw-mono">${fmtTs(a.timestamp)} · ${esc(a.src_ip)} → ${esc(a.dest_ip)}</div>
+        ${a.mitre_tactic ? `<div class="text-muted">${esc(a.mitre_tactic)}${a.mitre_tech ? ' · ' + esc(a.mitre_tech) : ''}</div>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+function renderEvidence(data) {
+  let html = '';
+  if (data.community_id) {
+    html += `<div class="mb-3"><span class="badge bg-dark border fw-mono" style="font-size:.7rem;color:var(--accent)">
+      <i class="bi bi-fingerprint me-1"></i>${esc(data.community_id)}</span></div>`;
+  }
+
+  if (data.zeek_flow) {
+    html += `<h6 class="text-muted mb-2"><i class="bi bi-diagram-2 me-2"></i>Flux de l'alerte (Zeek)</h6>` + flowTable(data.zeek_flow);
+  } else if (data.community_id) {
+    html += `<div class="alert alert-secondary mb-3 small"><i class="bi bi-info-circle me-2"></i>Aucun flux Zeek pour ce Community ID.
+      Vérifiez que <code>policy/protocols/conn/community-id-logging</code> est chargé dans Zeek.</div>`;
+  }
+
+  if (data.zeek_logs && data.zeek_logs.length) {
+    html += `<h6 class="text-muted mb-2"><i class="bi bi-journal-text me-2"></i>Journaux de la même connexion (${data.zeek_logs.length})</h6>`;
+    html += data.zeek_logs.map(l => `
+      <div class="mb-2 p-2 rounded small" style="background:var(--bg-surface);border:1px solid var(--border)">
+        <span class="badge bg-dark border text-uppercase me-2">${esc(l.type)}</span>
+        ${Object.entries(l.fields || {}).map(([k, v]) =>
+          `<span class="me-3"><span class="text-muted">${esc(k)}</span> <span class="fw-mono">${esc(Array.isArray(v) ? v.join(', ') : String(v))}</span></span>`).join('')}
+      </div>`).join('');
+  }
+
+  if (data.alerts && data.alerts.length) {
+    html += `<h6 class="text-muted mb-2 mt-3"><i class="bi bi-shield-exclamation me-2"></i>Alertes sur ce flux (${data.alerts.length})</h6>` + alertCards(data.alerts);
+  }
+
+  const p = data.pair;
+  if (p) {
+    html += `<h6 class="text-muted mb-2 mt-3"><i class="bi bi-arrow-left-right me-2"></i>
+      ${esc(data.src_ip)} ↔ ${esc(data.dst_ip)}, ± ${data.window_min} min</h6>
+      <div class="small text-muted mb-2">${p.flow_count} connexion(s), ${fmtBytes(p.bytes)} échangés, ${p.alerts.length} alerte(s) sur la fenêtre.</div>`;
+    if (p.flows.length) {
+      html += `<div class="table-responsive mb-2"><table class="table table-sm mb-0" style="font-size:.8rem">
+        <thead><tr><th>Heure</th><th>Flux</th><th>Service</th><th>Volume</th><th>État</th></tr></thead><tbody>
+        ${p.flows.map(f => `<tr><td class="fw-mono">${fmtTs(f.timestamp)}</td>
+          <td class="fw-mono">${esc(f.src_ip)}:${esc(f.src_port)} → ${esc(f.dst_ip)}:${esc(f.dst_port)}</td>
+          <td>${esc((f.proto||'').toUpperCase())}${f.service ? ' · ' + esc(f.service) : ''}</td>
+          <td class="fw-mono">${fmtBytes(f.bytes)}</td><td class="fw-mono">${esc(f.conn_state)}</td></tr>`).join('')}
+        </tbody></table></div>`;
+      if (p.flow_count > p.flows.length) {
+        html += `<div class="small text-muted mb-2">${p.flows.length} connexions affichées sur ${p.flow_count}.</div>`;
+      }
+    }
+    if (p.alerts.length && !(data.alerts && data.alerts.length)) {
+      html += alertCards(p.alerts);
+    }
+  }
+
+  html += `<h6 class="text-muted mb-2 mt-3"><i class="bi bi-hdd-stack me-2"></i>Paquets capturés</h6>`;
+  if (data.pcap) {
+    html += `<div class="d-flex gap-2 flex-wrap">
+      <a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" href="${esc(data.pcap.sessions)}">
+        <i class="bi bi-box-arrow-up-right me-1"></i>Voir les sessions</a>
+      <a class="btn btn-sm btn-outline-secondary" href="${esc(data.pcap.download)}">
+        <i class="bi bi-download me-1"></i>Télécharger le PCAP (± ${data.window_min} min)</a></div>`;
+  } else if (data.src_ip && data.dst_ip) {
+    html += `<div class="small text-muted">La capture complète n'est pas active sur cette sonde (option <code>arkime</code>, voir docs/profils.md).</div>`;
+  } else {
+    html += `<div class="small text-muted">Adresses de l'alerte inconnues : pas de recherche de paquets.</div>`;
+  }
+
+  if (data.error) {
+    html += `<div class="alert alert-warning small mb-0 mt-3"><i class="bi bi-exclamation-triangle me-1"></i>${esc(data.error)}</div>`;
+  }
+  return html;
+}
+
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('.correlate-btn');
   if (!btn) return;
-  const cid = btn.dataset.cid;
   const reqId = ++_correlateReqId;
+  const params = new URLSearchParams();
+  for (const [k, attr] of [['cid', 'cid'], ['src', 'src'], ['dst', 'dst'], ['ts', 'at']]) {
+    if (btn.dataset[attr]) params.set(k, btn.dataset[attr]);
+  }
 
   correlateBody.innerHTML = `
     <div class="text-center py-3">
       <span class="spinner-border spinner-border-sm me-2" style="color:var(--accent)"></span>
-      <span class="text-muted">Recherche dans Zeek et IDS…</span>
+      <span class="text-muted">Recherche des flux, journaux et paquets…</span>
     </div>`;
   correlateModal.show();
 
-  fetch(`/api/correlate/${encodeURIComponent(cid)}`)
+  fetch(`/api/evidence?${params.toString()}`)
     .then(r => r.json())
     .then(data => {
       if (reqId !== _correlateReqId) return;
-      let html = `
-        <div class="mb-3">
-          <span class="badge bg-dark border fw-mono" style="font-size:.7rem;color:var(--accent)">
-            <i class="bi bi-fingerprint me-1"></i>${esc(data.community_id)}
-          </span>
-        </div>`;
-
-      if (data.zeek_flow) {
-        const f = data.zeek_flow;
-        const dur = f.duration != null ? f.duration.toFixed(3) + ' s' : '—';
-        const state = f.conn_state || '—';
-        html += `
-          <h6 class="text-muted mb-2"><i class="bi bi-diagram-2 me-2"></i>Flux réseau — Zeek conn.log</h6>
-          <div class="table-responsive mb-3">
-            <table class="table table-sm table-borderless mb-0" style="font-size:.85rem">
-              <tr>
-                <td class="text-muted" style="width:110px">Flux</td>
-                <td class="fw-mono">${esc(f.src_ip)}<span class="text-muted">:${esc(f.src_port)}</span>
-                  <i class="bi bi-arrow-right mx-2 text-muted" style="font-size:.7rem"></i>
-                  ${esc(f.dst_ip)}<span class="text-muted">:${esc(f.dst_port)}</span></td>
-              </tr>
-              <tr>
-                <td class="text-muted">Protocole</td>
-                <td>
-                  <span class="badge bg-dark border">${esc((f.proto||'').toUpperCase())}</span>
-                  ${f.service && f.service !== '—' ? `<span class="badge bg-dark border ms-1">${esc(f.service)}</span>` : ''}
-                </td>
-              </tr>
-              <tr><td class="text-muted">Durée</td><td class="fw-mono">${dur}</td></tr>
-              <tr>
-                <td class="text-muted">Trafic</td>
-                <td class="fw-mono small">
-                  <i class="bi bi-arrow-up text-warning" style="font-size:.7rem"></i> ${fmtBytes(f.orig_bytes)} (${f.orig_pkts||0} pkt)
-                  &nbsp;
-                  <i class="bi bi-arrow-down text-info" style="font-size:.7rem"></i> ${fmtBytes(f.resp_bytes)} (${f.resp_pkts||0} pkt)
-                </td>
-              </tr>
-              <tr>
-                <td class="text-muted">État</td>
-                <td>
-                  <span class="badge bg-dark border fw-mono">${esc(state)}</span>
-                  ${CONN_STATES[state] ? `<small class="text-muted ms-2">${esc(CONN_STATES[state])}</small>` : ''}
-                </td>
-              </tr>
-            </table>
-          </div>`;
-      } else {
-        html += `
-          <div class="alert alert-secondary mb-3 small">
-            <i class="bi bi-info-circle me-2"></i>Aucun flux Zeek trouvé pour ce Community ID.
-            Vérifiez que <code>policy/protocols/conn/community-id-logging</code> est chargé dans Zeek et que le conteneur a été rebuild.
-          </div>`;
-      }
-
-      if (data.alerts && data.alerts.length > 0) {
-        html += `<h6 class="text-muted mb-2"><i class="bi bi-shield-exclamation me-2"></i>Alertes IDS sur ce flux (${data.alerts.length})</h6>`;
-        html += data.alerts.map(a => `
-          <div class="d-flex align-items-start gap-2 mb-2 p-2 rounded" style="background:var(--bg-surface);border:1px solid var(--border)">
-            ${a.engine === 'suricata' ? '<span class="badge engine-suricata">Suricata</span>' : '<span class="badge engine-snort">Snort</span>'}
-            ${a.severity === 1 ? '<span class="sev sev-crit">Critique</span>' : a.severity === 2 ? '<span class="sev sev-med">Moyen</span>' : '<span class="sev sev-low">Faible</span>'}
-            <div class="small">
-              <div class="fw-medium" data-pivot="sig">${esc(a.signature)}</div>
-              ${a.mitre_tactic ? `<div class="text-muted">${esc(a.mitre_tactic)}${a.mitre_tech ? ' · ' + esc(a.mitre_tech) : ''}</div>` : ''}
-            </div>
-          </div>`).join('');
-      }
-
-      if (data.error) {
-        html += `<div class="alert alert-warning small mb-0 mt-2"><i class="bi bi-exclamation-triangle me-1"></i>${esc(data.error)}</div>`;
-      }
-
-      correlateBody.innerHTML = html;
+      correlateBody.innerHTML = renderEvidence(data);
     })
     .catch(() => {
       if (reqId !== _correlateReqId) return;
       correlateBody.innerHTML = `
         <div class="alert alert-danger mb-0">
-          <i class="bi bi-x-circle-fill me-2"></i>Erreur lors de la requête de corrélation
+          <i class="bi bi-x-circle-fill me-2"></i>Erreur lors de la recherche des preuves
         </div>`;
     });
 });

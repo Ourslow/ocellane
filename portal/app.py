@@ -28,6 +28,7 @@ from proxmox import client as px_client
 from esxi   import client as esxi_client
 from ocellane import health as nw_health
 from ocellane import es_client
+from ocellane import evidence as nw_evidence
 from ocellane import audit as nw_audit
 from ocellane import incidents as nw_incidents
 from ocellane import hostgroups as nw_hostgroups
@@ -1254,6 +1255,25 @@ def api_stats():
     if err:
         return jsonify({"error": err}), 503
     return jsonify(stats)
+
+
+@app.route("/api/evidence")
+@login_required
+def api_evidence():
+    """Preuves d'une alerte : flux Zeek, journaux liés, autres moteurs, activité
+    de la paire d'hôtes sur ± 5 min, liens vers les paquets capturés."""
+    data = nw_evidence.gather(
+        community_id=request.args.get("cid", ""),
+        src=request.args.get("src", "").strip(),
+        dst=request.args.get("dst", "").strip(),
+        ts=request.args.get("ts", "").strip(),
+    )
+    if not data["community_id"] and not (data["src_ip"] and data["dst_ip"]):
+        return jsonify({"error": "Community ID ou paire d'adresses IP valides requis"}), 400
+    if data["pcap"]:
+        data["pcap"] = {**data["pcap"], "sessions": browser_url(data["pcap"]["sessions"]),
+                        "download": browser_url(data["pcap"]["download"])}
+    return jsonify(data)
 
 
 @app.route("/api/correlate/<path:community_id>")

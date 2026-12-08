@@ -31,6 +31,20 @@ AutoBlock ne lit que les champs explicites de l'alerte (`src_ip`, `source_ip`, `
 `attacker_ip`), jamais une adresse citée dans un texte, et ne bloque aucune adresse de
 `AUTOBLOCK_ALLOWLIST` (adresses ou réseaux CIDR).
 
+## Vérifier une alerte
+
+Sur la page *Alertes IDS*, la loupe d'une ligne ouvre les preuves de l'alerte :
+
+- le flux Zeek correspondant (Community ID) et les autres journaux de la même connexion :
+  DNS, HTTP, TLS, fichiers, notices ;
+- les alertes des autres moteurs sur ce flux ;
+- l'activité entre les deux hôtes sur ± 5 minutes : nombre de connexions, volume, alertes ;
+- les paquets : la vue des sessions et le PCAP de la fenêtre à télécharger, si la capture
+  complète est active (option `arkime`, voir [profils](profils.md)).
+
+Une alerte Snort n'a pas de Community ID : la recherche part alors de la paire d'adresses et de
+l'heure. Même chose par API : `GET /api/evidence?cid=…` ou `?src=…&dst=…&ts=…`.
+
 ## Tester les alertes
 
 ### 1. Scan de ports (nmap)

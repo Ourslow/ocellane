@@ -270,7 +270,7 @@ def get_zeek_flow_by_community_id(community_id):
         # (tokenisée par l'analyzer standard). D'où .keyword ici.
         "query": {"term": {"community_id.keyword": community_id}},
         "_source": [
-            "@timestamp", "ts", "id",
+            "@timestamp", "ts", "uid", "id",
             "proto", "service", "duration",
             "orig_bytes", "resp_bytes", "orig_pkts", "resp_pkts",
             "conn_state",
@@ -286,6 +286,7 @@ def get_zeek_flow_by_community_id(community_id):
         id_ = src.get("id", {})
         return {
             "timestamp":  src.get("@timestamp", src.get("ts", "")),
+            "uid":        src.get("uid"),
             "src_ip":     id_.get("orig_h", "—"),
             "src_port":   id_.get("orig_p", "—"),
             "dst_ip":     id_.get("resp_h", "—"),
