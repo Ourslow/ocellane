@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions : [S
 
 ## Non publié
 
+### Ajouté
+- **Preuves d'une alerte.** Chaque alerte de la page *Alertes IDS*, Snort compris, ouvre ses preuves : flux Zeek et journaux de la même connexion (DNS, HTTP, TLS, fichiers, notices), alertes des autres moteurs, activité de la paire d'hôtes sur ± 5 min, sessions et PCAP capturés si l'option `arkime` est active. Aussi par API : `/api/evidence`. Voir [Vérifier une alerte](docs/alerts.md#vérifier-une-alerte).
+
 ## 2.2.0 — première publication publique
 
 Première version publique de Ocellane Community, issue d'un développement privé.
