@@ -134,7 +134,7 @@ def pair_activity(a, b, ts):
                 _pair_query(a, b, "id.orig_h", "id.resp_h", since, until),
             ]}},
             "aggs": {"orig": {"sum": {"field": "orig_bytes"}}, "resp": {"sum": {"field": "resp_bytes"}}},
-            "_source": ["@timestamp", "uid", "id", "proto", "service", "duration",
+            "_source": ["@timestamp", "uid", "id", "id.*", "proto", "service", "duration",
                         "orig_bytes", "resp_bytes", "conn_state"],
         }
         r = es_client._es("/zeek-*/_search", conn)
@@ -147,7 +147,7 @@ def pair_activity(a, b, ts):
         out["bytes"] = int(sum((aggs.get(k, {}) or {}).get("value") or 0 for k in ("orig", "resp")))
         for h in hits.get("hits", []):
             s = h.get("_source", {})
-            id_ = s.get("id", {}) or {}
+            id_ = es_client.zeek_id(s)
             out["flows"].append({
                 "timestamp": s.get("@timestamp", ""), "uid": s.get("uid"),
                 "src_ip": id_.get("orig_h"), "src_port": id_.get("orig_p"),
@@ -195,6 +195,29 @@ def pcap_links(a, b, ts):
     name = f"ocellane-{since.strftime('%Y%m%dT%H%M%S')}.pcap"
     return {"sessions": f"{base}/sessions?{q}", "download": f"{base}/api/sessions/pcap/{name}?{q}",
             "since": _iso(since), "until": _iso(until)}
+
+
+def incident_pcap_links(src_ips, dst_ips, start, end):
+    """Liens vers les paquets d'un incident : sources vers destinations de l'incident,
+    de WINDOW_MIN minutes avant la première alerte à WINDOW_MIN minutes après la dernière."""
+    base = (config.OCELLANE_ARKIME_URL or "").rstrip("/")
+    srcs = [ip for ip in src_ips or [] if valid_ip(ip)]
+    dsts = [ip for ip in dst_ips or [] if valid_ip(ip)]
+    t0, t1 = parse_ts(start), parse_ts(end)
+    if not base or not srcs or not dsts or not t0 or not t1:
+        return None
+    t0, t1 = min(t0, t1), max(t0, t1)
+    since, until = t0 - timedelta(minutes=WINDOW_MIN), t1 + timedelta(minutes=WINDOW_MIN)
+    ips = sorted(set(srcs) | set(dsts))
+    params = {
+        "expression": f"ip == [{','.join(ips)}] && ip.src == [{','.join(srcs)}] && ip.dst == [{','.join(dsts)}]",
+        "startTime": int(since.timestamp()),
+        "stopTime": int(until.timestamp()),
+        "bounding": "either",
+    }
+    q = urlencode(params)
+    name = f"ocellane-incident-{since.strftime('%Y%m%dT%H%M%S')}.pcap"
+    return {"sessions": f"{base}/sessions?{q}", "download": f"{base}/api/sessions/pcap/{name}?{q}"}
 
 
 def gather(community_id=None, src=None, dst=None, ts=None):

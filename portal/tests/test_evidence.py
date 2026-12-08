@@ -105,3 +105,43 @@ def test_api_evidence_pair_only(logged_in, monkeypatch):
 def test_api_evidence_login_required(client):
     r = client.get("/api/evidence?src=192.0.2.10&dst=198.51.100.7")
     assert r.status_code in (302, 401)
+
+
+def test_incident_pcap_links(monkeypatch):
+    monkeypatch.setattr(config, "OCELLANE_ARKIME_URL", "http://localhost:8005")
+    links = evidence.incident_pcap_links(["192.0.2.10", "bad"], ["198.51.100.7"],
+                                         "2026-12-08T10:10:00+00:00", "2026-12-08T10:00:00+00:00")
+    q = parse_qs(urlsplit(links["download"]).query)
+    assert q["expression"] == ["ip == [192.0.2.10,198.51.100.7] && ip.src == [192.0.2.10] && ip.dst == [198.51.100.7]"]
+    assert int(q["stopTime"][0]) - int(q["startTime"][0]) == 10 * 60 + 2 * evidence.WINDOW_MIN * 60
+    assert evidence.incident_pcap_links([], ["198.51.100.7"], "2026-12-08T10:00:00Z", "2026-12-08T10:00:00Z") is None
+    monkeypatch.setattr(config, "OCELLANE_ARKIME_URL", "")
+    assert evidence.incident_pcap_links(["192.0.2.10"], ["198.51.100.7"], "2026-12-08T10:00:00Z",
+                                        "2026-12-08T10:00:00Z") is None
+
+
+def test_incidents_page_has_evidence(logged_in, monkeypatch):
+    monkeypatch.setattr(config, "OCELLANE_ARKIME_URL", "http://localhost:8005")
+    alert = {"engine": "snort", "timestamp": "2026-12-08T10:00:01+00:00", "src_ip": "192.0.2.10",
+             "dest_ip": "198.51.100.7", "signature": "Test", "category": "x", "severity": 2,
+             "mitre_tactic": None, "mitre_tech": None, "community_id": None}
+    monkeypatch.setattr(es_client, "get_recent_alerts", lambda **k: ([alert], None))
+    html = logged_in.get("/incidents").get_data(as_text=True)
+    assert 'class="btn-ai-icon evidence-btn"' in html and 'data-src="192.0.2.10"' in html
+    assert "PCAP de l&#39;incident" in html or "PCAP de l'incident" in html
+    assert 'id="evidenceModal"' in html
+
+
+def test_zeek_id_flat_and_nested():
+    flat = {"id.orig_h": "192.0.2.10", "id.orig_p": 1, "id.resp_h": "198.51.100.7", "id.resp_p": 80}
+    nested = {"id": {"orig_h": "192.0.2.10", "orig_p": 1, "resp_h": "198.51.100.7", "resp_p": 80}}
+    assert es_client.zeek_id(flat) == es_client.zeek_id(nested) == {
+        "orig_h": "192.0.2.10", "orig_p": 1, "resp_h": "198.51.100.7", "resp_p": 80}
+
+
+def test_flow_with_flat_keys(monkeypatch):
+    flat = {k: v for k, v in CONN.items() if k != "id"}
+    flat.update({"id.orig_h": "192.0.2.10", "id.orig_p": 51000, "id.resp_h": "198.51.100.7", "id.resp_p": 80})
+    monkeypatch.setattr(es_client, "_es", lambda path, body=None, method="post": _hits(flat))
+    flow, _ = es_client.get_zeek_flow_by_community_id(CID)
+    assert (flow["src_ip"], flow["dst_port"]) == ("192.0.2.10", 80)

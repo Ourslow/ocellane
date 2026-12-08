@@ -1563,6 +1563,9 @@ def api_geo():
 def incidents():
     alerts_list, error = es_client.get_recent_alerts(size=500, hours=_range()[1])
     inc_list = nw_incidents.build_incidents(alerts_list, window_minutes=5)
+    for inc in inc_list:
+        links = nw_evidence.incident_pcap_links(inc["src_ips"], inc["dest_ips"], inc["start"], inc["end"])
+        inc["pcap"] = {k: browser_url(v) for k, v in links.items()} if links else None
     return render_template("incidents.html", incidents=inc_list, error=error)
 
 

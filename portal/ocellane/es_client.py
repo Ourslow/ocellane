@@ -257,6 +257,14 @@ def get_recent_alerts(size=100, engine=None, severity=None, search=None, days=7,
         return [], str(e)[:120]
 
 
+def zeek_id(src):
+    """Quadruplet id.* d'un document Zeek, que Filebeat l'ait gardé à plat
+    ({"id.orig_h": …}, cas de json.keys_under_root sans expand_keys) ou imbriqué
+    ({"id": {"orig_h": …}})."""
+    nested = src.get("id") if isinstance(src.get("id"), dict) else {}
+    return {k: nested.get(k, src.get(f"id.{k}")) for k in ("orig_h", "orig_p", "resp_h", "resp_p")}
+
+
 def get_zeek_flow_by_community_id(community_id):
     """
     Retourne le flux Zeek conn.log correspondant à un Community ID.
@@ -270,7 +278,7 @@ def get_zeek_flow_by_community_id(community_id):
         # (tokenisée par l'analyzer standard). D'où .keyword ici.
         "query": {"term": {"community_id.keyword": community_id}},
         "_source": [
-            "@timestamp", "ts", "uid", "id",
+            "@timestamp", "ts", "uid", "id", "id.*",
             "proto", "service", "duration",
             "orig_bytes", "resp_bytes", "orig_pkts", "resp_pkts",
             "conn_state",
@@ -283,7 +291,7 @@ def get_zeek_flow_by_community_id(community_id):
         if not hits:
             return None, None
         src = hits[0]["_source"]
-        id_ = src.get("id", {})
+        id_ = {k: v for k, v in zeek_id(src).items() if v is not None}
         return {
             "timestamp":  src.get("@timestamp", src.get("ts", "")),
             "uid":        src.get("uid"),
@@ -1036,7 +1044,7 @@ def get_weird_events(size=50):
         "size": size,
         "sort": [{"@timestamp": {"order": "desc"}}],
         "query": _log_src("weird"),
-        "_source": ["@timestamp", "name", "addl", "id"],
+        "_source": ["@timestamp", "name", "addl", "id", "id.*"],
     }
     try:
         r = _es("/zeek-*/_search", body)
@@ -1045,7 +1053,7 @@ def get_weird_events(size=50):
         results = []
         for h in hits:
             src = h["_source"]
-            id_ = src.get("id", {})
+            id_ = {k: v for k, v in zeek_id(src).items() if v is not None}
             results.append({
                 "timestamp": src.get("@timestamp", ""),
                 "name":      src.get("name", "—"),

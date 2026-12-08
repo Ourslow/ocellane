@@ -33,7 +33,7 @@ AutoBlock ne lit que les champs explicites de l'alerte (`src_ip`, `source_ip`, `
 
 ## Vérifier une alerte
 
-Sur la page *Alertes IDS*, la loupe d'une ligne ouvre les preuves de l'alerte :
+Sur les pages *Alertes IDS* et *Incidents*, la loupe d'une alerte ouvre ses preuves :
 
 - le flux Zeek correspondant (Community ID) et les autres journaux de la même connexion :
   DNS, HTTP, TLS, fichiers, notices ;
@@ -43,7 +43,9 @@ Sur la page *Alertes IDS*, la loupe d'une ligne ouvre les preuves de l'alerte :
   complète est active (option `arkime`, voir [profils](profils.md)).
 
 Une alerte Snort n'a pas de Community ID : la recherche part alors de la paire d'adresses et de
-l'heure. Même chose par API : `GET /api/evidence?cid=…` ou `?src=…&dst=…&ts=…`.
+l'heure. Le détail d'un incident propose aussi ses sessions et son PCAP, des sources vers les
+destinations de l'incident, de 5 minutes avant la première alerte à 5 minutes après la dernière.
+Même chose par API : `GET /api/evidence?cid=…` ou `?src=…&dst=…&ts=…`.
 
 ## Tester les alertes
 

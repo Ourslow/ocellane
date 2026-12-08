@@ -165,10 +165,18 @@
               </div>
               {% endif %}
 
+              {% if inc.pcap %}
+              <div class="d-flex gap-2 flex-wrap mb-2">
+                <a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" href="{{ inc.pcap.sessions }}">
+                  <i class="bi bi-box-arrow-up-right me-1"></i>Sessions de l'incident</a>
+                <a class="btn btn-sm btn-outline-secondary" href="{{ inc.pcap.download }}">
+                  <i class="bi bi-download me-1"></i>PCAP de l'incident (± 5 min)</a>
+              </div>
+              {% endif %}
               <table class="table table-sm mb-0">
                 <thead>
                   <tr>
-                    <th>Horodatage</th><th>Moteur</th><th>Sév.</th><th>Signature</th><th>Source</th><th>Destination</th>
+                    <th>Horodatage</th><th>Moteur</th><th>Sév.</th><th>Signature</th><th>Source</th><th>Destination</th><th class="text-center">Preuves</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -196,11 +204,20 @@
                       <a href="{{ url_for('ip_detail', ip=a.dest_ip) }}"
                          class="text-decoration-none">{{ a.dest_ip }}</a>
                     </td>
+                    <td class="text-center">
+                      <button type="button" class="btn-ai-icon evidence-btn"
+                              aria-label="Voir les preuves de cette alerte"
+                              title="Preuves : flux, journaux, paquets"
+                              data-cid="{{ a.community_id or '' }}" data-src="{{ a.src_ip }}"
+                              data-dst="{{ a.dest_ip }}" data-at="{{ a.timestamp }}">
+                        <i class="bi bi-search"></i>
+                      </button>
+                    </td>
                   </tr>
                   {% endfor %}
                   {% if inc.count > 10 %}
                   <tr>
-                    <td colspan="6" class="text-muted small text-center">
+                    <td colspan="7" class="text-muted small text-center">
                       … et {{ inc.count - 10 }} alerte(s) supplémentaire(s)
                       <a href="{{ url_for('alerts') }}" class="ms-1">Voir dans /alertes</a>
                     </td>
@@ -220,8 +237,12 @@
 <p class="text-muted small mt-3 mb-0">
   <i class="bi bi-info-circle me-1"></i>
   Un incident regroupe toutes les alertes détectées dans une fenêtre de 5 minutes.
-  Cliquez sur une ligne pour voir le détail. Cliquez sur une IP pour son historique complet.
+  Cliquez sur une ligne pour voir le détail, sur la loupe d'une alerte pour ses preuves, sur une IP pour son historique complet.
 </p>
 
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% include "_evidence_modal.html" %}
 {% endblock %}
