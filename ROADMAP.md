@@ -40,6 +40,8 @@ Chaque alerte et chaque incident ouvrent tout ce qui permet de la vérifier, san
 
 Répondre d'abord à « qu'y a-t-il sur mon réseau, et qu'est-ce qui pose problème ? », sans agent ni configuration.
 
+État : fait en Community (page *Équipements*, export CSV). Reste la synchronisation avec NetBox et la partie Pro.
+
 | Community | Pro |
 |---|---|
 | Liste des équipements découverts passivement (DHCP, logiciels et services observés, premier et dernier vu), synchronisable avec NetBox. | Vue consolidée de toutes les sondes d'un parc ou d'un client. |

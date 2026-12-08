@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Équipements — Ocellane{% endblock %}
+{% block page_title %}Équipements du réseau{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('inventory_export_csv') }}" class="btn btn-sm btn-outline-secondary">
+  <i class="bi bi-download me-1"></i>Export CSV
+</a>
+{% endblock %}
+
+{% block content %}
+
+{% if error %}
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+  <i class="bi bi-exclamation-triangle-fill"></i>
+  <div>{{ error }}</div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-center"><div class="card-body py-3">
+      <p class="stat-label">Équipements vus</p>
+      <h2 class="stat-value">{{ summary.total }}</h2>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-center"><div class="card-body py-3">
+      <p class="stat-label">Critiques</p>
+      <h2 class="stat-value text-danger">{{ summary.critical }}</h2>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-center"><div class="card-body py-3">
+      <p class="stat-label">À surveiller</p>
+      <h2 class="stat-value text-warning">{{ summary.watch }}</h2>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-center"><div class="card-body py-3">
+      <p class="stat-label">Nouveaux (&lt; 24 h)</p>
+      <h2 class="stat-value">{{ summary.new if hours > 24 else '—' }}</h2>
+    </div></div>
+  </div>
+</div>
+
+{% if not hosts %}
+<div class="card">
+  <div class="card-body empty-state py-5">
+    <i class="bi bi-pc-display empty-icon"></i>
+    <div>Aucun équipement interne vu sur la période.</div>
+    <small class="text-muted">Vérifiez la copie de trafic, ou lancez <code>make demo-data</code> pour des données de démonstration.</small>
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="card-header d-flex align-items-center gap-3 flex-wrap">
+    <span class="fw-medium"><i class="bi bi-pc-display me-2"></i>Inventaire passif</span>
+    <input type="search" id="inv-filter" class="form-control form-control-sm ms-auto" style="max-width:260px"
+           placeholder="Filtrer : adresse, nom, service, logiciel…" aria-label="Filtrer les équipements">
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle" id="inv-table">
+      <thead>
+        <tr>
+          <th style="width:110px">Score</th>
+          <th>Équipement</th>
+          <th>Services rendus</th>
+          <th>Logiciels vus</th>
+          <th>Vu</th>
+          <th class="text-end">Trafic</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in hosts %}
+        <tr data-search="{{ [h.ip, h.name or '', h.mac or '', h.service_labels | join(' '), h.software | join(' '), h.level] | join(' ') | lower }}">
+          <td>
+            <span class="badge bg-{{ h.level_color }}" title="{{ h.reasons | join(' ; ') if h.reasons else 'Rien à signaler' }}">
+              {{ h.score }} · {{ h.level }}
+            </span>
+          </td>
+          <td>
+            <a href="{{ url_for('ip_detail', ip=h.ip) }}" class="fw-mono text-decoration-none">{{ h.ip }}</a>
+            {% if h.new %}<span class="badge bg-info ms-1">nouveau</span>{% endif %}
+            {% if h.name %}<div class="small">{{ h.name }}</div>{% endif %}
+            {% if h.mac %}<div class="small text-muted fw-mono">{{ h.mac }}</div>{% endif %}
+            {% if h.reasons %}
+            <ul class="small text-muted mb-0 ps-3 mt-1">
+              {% for r in h.reasons %}<li>{{ r }}</li>{% endfor %}
+            </ul>
+            {% endif %}
+          </td>
+          <td class="small">
+            {% for p in h.services %}
+              <span class="badge bg-dark border fw-mono me-1">{{ h.service_labels[loop.index0] if h.service_labels[loop.index0] != p|string else p }}</span>
+            {% else %}<span class="text-muted">—</span>{% endfor %}
+          </td>
+          <td class="small">
+            {% for sw in h.software[:4] %}<div>{{ sw }}</div>{% else %}<span class="text-muted">—</span>{% endfor %}
+            {% if h.software | length > 4 %}<div class="text-muted">+{{ h.software | length - 4 }}</div>{% endif %}
+          </td>
+          <td class="small fw-mono text-muted">
+            du <span data-ts="{{ h.first_seen[:19] if h.first_seen else '' }}">{{ h.first_seen[:19] | replace('T', ' ') if h.first_seen else '—' }}</span><br>
+            au <span data-ts="{{ h.last_seen[:19] if h.last_seen else '' }}">{{ h.last_seen[:19] | replace('T', ' ') if h.last_seen else '—' }}</span>
+          </td>
+          <td class="text-end small fw-mono">
+            {{ h.bytes | filesizeformat }}<br><span class="text-muted">{{ h.connections }} cnx</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<p class="text-muted small mt-3 mb-0">
+  <i class="bi bi-info-circle me-1"></i>
+  Adresses internes vues dans le trafic sur la période ({{ hours // 24 }} j{{ '' if hours >= 48 else ' minimum' }}), sans agent ni scan.
+  Nom et MAC viennent du DHCP observé, les logiciels des en-têtes et bannières. Le score (0 à 100) additionne
+  les alertes (source ou cible), les beacons, les services à risque exposés et les logiciels obsolètes ;
+  ses raisons sont listées sous chaque équipement.
+</p>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+(function () {
+  const input = document.getElementById('inv-filter');
+  if (!input) return;
+  const rows = Array.from(document.querySelectorAll('#inv-table tbody tr'));
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    rows.forEach(r => { r.style.display = !q || r.dataset.search.includes(q) ? '' : 'none'; });
+  });
+})();
+</script>
+{% endblock %}

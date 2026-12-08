@@ -211,7 +211,8 @@ Le portail Flask (`:5050`) centralise toutes les données en une interface unifi
 | `/hostgroups` | Import CSV (plages, CIDR, groupes imbriqués) → filtre global + dashboard par groupe |
 | `/ip/<ip>` | Pivot device : mêmes widgets de performance qu'un hostgroup ou que la home |
 | `/sla` · `/thresholds` | Compliance SLA HTTP/DNS/RTT (passif) + SLA actifs Blackbox, Business Hours vs Off-hours · alertes sur franchissement de seuil (métrique, portée, opérateur) |
-| `/alerts` | Alertes en temps réel (flux SSE), sparklines, filtres moteur/sévérité |
+| `/alerts` | Alertes en temps réel (flux SSE), sparklines, filtres moteur/sévérité ; loupe « Preuves » sur chaque alerte (flux, journaux liés, paire d'hôtes ± 5 min, PCAP) |
+| `/inventory` | Équipements internes vus passivement (DHCP, services rendus, logiciels, premier et dernier vu) et score par hôte expliqué ; export CSV |
 | `/incidents` · `/zeek` · `/geomap` | Fenêtres d'incidents 5 min + chaîne d'attaque MITRE · weird/files/x509 Zeek · carte GeoIP des menaces |
 | `/graph` | Graphe IOC D3.js interactif — IPs, règles, TTPs, enrichissement AbuseIPDB |
 | `/audit` | Constats priorisés, score de posture /100, hygiène TLS/certificats, inventaire logiciel passif |

@@ -28,6 +28,7 @@ from proxmox import client as px_client
 from esxi   import client as esxi_client
 from ocellane import health as nw_health
 from ocellane import es_client
+from ocellane import inventory as nw_inventory
 from ocellane import evidence as nw_evidence
 from ocellane import audit as nw_audit
 from ocellane import incidents as nw_incidents
@@ -1690,6 +1691,35 @@ def compare():
         tool_cols=TOOL_COLS,
         compare_matrix=COMPARE_MATRIX,
     )
+
+
+@app.route("/inventory")
+@login_required
+def inventory():
+    """Inventaire passif des équipements internes et score par hôte."""
+    hours = max(24, _range()[1])
+    hosts, error = nw_inventory.build(hours=hours)
+    return render_template("inventory.html", hosts=hosts, error=error, hours=hours,
+                           summary=nw_inventory.summary(hosts), weights=nw_inventory.WEIGHTS)
+
+
+@app.route("/inventory/export.csv")
+@login_required
+def inventory_export_csv():
+    """Inventaire au format CSV (import dans un tableur ou un outil d'IPAM)."""
+    hosts, _ = nw_inventory.build(hours=max(24, _range()[1]))
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["adresse", "nom", "mac", "premier_vu", "dernier_vu", "connexions", "octets",
+                "services", "logiciels", "score", "niveau", "raisons"])
+    for h in hosts:
+        w.writerow([h["ip"], h["name"] or "", h["mac"] or "", h["first_seen"] or "", h["last_seen"] or "",
+                    h["connections"], h["bytes"], " ".join(map(str, h["services"])),
+                    " | ".join(h["software"]), h["score"], h["level"], " | ".join(h["reasons"])])
+    resp = make_response(buf.getvalue())
+    resp.headers["Content-Type"] = "text/csv; charset=utf-8"
+    resp.headers["Content-Disposition"] = "attachment; filename=ocellane-inventaire.csv"
+    return resp
 
 
 @app.route("/audit")

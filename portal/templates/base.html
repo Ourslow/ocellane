@@ -149,6 +149,11 @@
         </a>
       </li>
       <li class="nav-item">
+        <a href="{{ url_for('inventory') }}" class="nav-link {% if request.endpoint == 'inventory' %}active{% endif %}">
+          <i class="bi bi-pc-display"></i> <span data-i18n="nav_inventory">Équipements</span>
+        </a>
+      </li>
+      <li class="nav-item">
         <a href="{{ url_for('audit') }}" class="nav-link {% if request.endpoint == 'audit' %}active{% endif %}">
           <i class="bi bi-clipboard2-data"></i> <span data-i18n="nav_audit">Audit réseau</span>
         </a>
@@ -396,6 +401,7 @@
     { icon: 'bi-file-earmark-binary',    label: 'Analyse Zeek',              url: '/zeek',             hint: 'weird · files · x509', key: 'g z' },
     { icon: 'bi-bezier2',                label: 'Graphe IOC',                url: '/graph',            hint: 'IPs · règles · MITRE', key: 'g g' },
     { icon: 'bi-globe',                  label: 'Carte GeoIP',               url: '/geomap',           hint: 'Origine des attaques', key: 'g w' },
+    { icon: 'bi-pc-display',             label: 'Équipements',               url: '/inventory',        hint: 'Inventaire passif · score par hôte', key: 'g q' },
     { icon: 'bi-clipboard2-data',        label: 'Audit réseau',              url: '/audit',            hint: 'Posture & score', key: 'g u' },
     { icon: 'bi-speedometer2',           label: 'Dashboard Exec',            url: '/exec',             hint: 'RSSI · posture · KPIs', key: 'g e' },
     { icon: 'bi-file-earmark-text',      label: 'Rapport exécutif',          url: '/report',           hint: 'HTML imprimable', blank: true },

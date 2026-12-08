@@ -513,6 +513,31 @@ def gen_software_log(ts):
         "log_source": "software",
     }
 
+# Noms annoncés en DHCP par les équipements simulés (inventaire passif)
+DHCP_NAMES = ["poste-accueil", "poste-compta-01", "poste-compta-02", "portable-direction",
+              "imprimante-rdc", "poste-atelier", "nas-sauvegarde", "poste-commercial",
+              "srv-fichiers", "srv-messagerie", "borne-wifi"]
+
+
+def gen_dhcp_log(ts):
+    i = random.randrange(len(INTERNAL_IPS))
+    ip = INTERNAL_IPS[i]
+    mac = "02:00:5e:%02x:%02x:%02x" % (0x10, i, int(ip.split(".")[-1]) % 256)
+    return {
+        "ts": ts,
+        "@timestamp": ts,
+        "uids": [random_uid()],
+        "client_addr": ip,
+        "assigned_addr": ip,
+        "mac": mac,
+        "host_name": DHCP_NAMES[i % len(DHCP_NAMES)],
+        "msg_types": ["REQUEST", "ACK"],
+        "lease_time": 86400.0,
+        "log_type": "zeek",
+        "log_source": "dhcp",
+    }
+
+
 def gen_intel_log(ts):
     src = random.choice(INTERNAL_IPS)
     hit_type = random.choice(["Intel::ADDR", "Intel::DOMAIN"])
@@ -831,6 +856,10 @@ def main():
         for _ in range(max(1, int(events_count * 0.05))):
             ts = random_ts(current_time, 300)
             batch.append(gen_software_log(ts))
+
+        # --- Baux DHCP (noms et MAC des équipements, 2% du trafic) ---
+        for _ in range(max(1, int(events_count * 0.02))):
+            batch.append(gen_dhcp_log(random_ts(current_time, 300)))
 
         # --- IDS alertes baseline (trafic normal) ---
         ids_count = max(1, int(events_count * 0.03))
