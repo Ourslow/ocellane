@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Démonstration en lecture seule : le portail, Elasticsearch et les simulateurs.
+# Aucune capture, aucun moteur, aucune donnée réelle. Voir docs/demo-en-ligne.md.
+#
+#   docker compose -f scripts/demo/docker-compose.demo.yml up -d --build
+#   → http://localhost:5050 (sans connexion)
+name: ocellane-demo
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.0
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    volumes:
+      - demo-es:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health >/dev/null"]   # curl est dans l'image Elasticsearch
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  portal:
+    build:
+      context: ../..
+      dockerfile: scripts/demo/Dockerfile
+    environment:
+      - OCELLANE_DEMO=true
+      - OCELLANE_ES_URL=http://elasticsearch:9200
+      - FLASK_SECRET_KEY=${DEMO_SECRET_KEY:?définir DEMO_SECRET_KEY (openssl rand -hex 32)}
+      # Aucun compte : la connexion est désactivée en mode démonstration.
+      - PORTAL_PASSWORD=
+      - OLLAMA_URL=
+      - PROXMOX_HOST=
+      - ESXI_HOST=
+      - OCELLANE_GRAFANA_URL=
+      - OCELLANE_PROMETHEUS_URL=
+      - OCELLANE_AUTOBLOCK_URL=
+      - OCELLANE_BLACKBOX_URL=
+      - OCELLANE_KIBANA_URL=
+      - OCELLANE_NTOPNG_URL=
+      - OCELLANE_ARKIME_URL=
+      - OCELLANE_NETBOX_URL=
+    ports:
+      - "${DEMO_BIND:-127.0.0.1}:5050:5050"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    restart: unless-stopped
+
+  seed:
+    build:
+      context: ../..
+      dockerfile: scripts/demo/Dockerfile
+    command: ["python3", "/opt/ocellane/scripts/demo/seed.py"]
+    environment:
+      - OCELLANE_ES_URL=http://elasticsearch:9200
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  demo-es:

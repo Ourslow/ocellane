@@ -252,6 +252,11 @@
 
   <!-- Contenu principal -->
   <main class="main-content flex-grow-1">
+    {% if demo_mode %}
+    <div class="demo-banner" role="note">
+      <i class="bi bi-info-circle me-1"></i>Démonstration : toutes les données sont fictives, le portail est en lecture seule.
+    </div>
+    {% endif %}
     <div class="topbar d-flex align-items-center justify-content-between px-4">
       <button class="nav-burger me-2" id="nav-burger" title="Menu" aria-label="Ouvrir le menu"><i class="bi bi-list"></i></button>
       <h5 class="mb-0 page-title">{% block page_title %}{% endblock %}</h5>

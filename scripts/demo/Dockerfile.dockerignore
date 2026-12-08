@@ -1,0 +1,26 @@
+# Rien de local ne doit entrer dans l'image de démonstration : secrets, comptes,
+# licence, captures, caches d'analyse, édition Pro.
+.git
+**/.env
+**/.venv
+**/__pycache__
+private
+pro
+community
+pcap
+docs
+site
+portal/data
+portal/tests
+tests
+**/*.pcap
+**/*.pcapng
+**/*.pem
+**/*.key
+scripts/security/*-cache.json
+scripts/security/ioc-graph-enriched.json
+scripts/security/ioc-graph-output.json
+scripts/security/ioc-scores-output.json
+scripts/automation/app-flows-today.json
+scripts/license
+portal/catalog/compare.json

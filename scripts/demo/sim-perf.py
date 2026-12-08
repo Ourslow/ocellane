@@ -6,7 +6,7 @@ Dense sur les dernières 24 h pour que les percentiles ne soient pas dominés pa
 import json, random, sys, urllib.request, uuid
 from datetime import datetime, timedelta, timezone
 
-ES = "http://localhost:9200"; random.seed(7); now = datetime.now(timezone.utc)
+ES = __import__("os").environ.get("ES_URL", "http://localhost:9200"); random.seed(7); now = datetime.now(timezone.utc)
 DAYS = int(sys.argv[1]) if len(sys.argv) > 1 else 7
 
 def req(method, path, body=None, ctype="application/json"):

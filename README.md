@@ -49,6 +49,8 @@ Tout tourne sur votre machine. Aucune donnée ne sort.
 
 Les premiers flux arrivent en quelques minutes. `make health` vérifie que tout tourne. Pas de trafic sous la main ? `make demo-data` remplit le portail avec des données de démonstration.
 
+**Juste voir ?** `make demo-up` lance une [démonstration](docs/demo-en-ligne.md) en lecture seule sur votre poste, avec des données fictives et sans rien capturer.
+
 ## Éditions
 
 | | Community | Pro |
@@ -96,7 +98,7 @@ Toute la partie technique est dans `docs/` :
 | Choisir un déploiement (une VM, deux VM, léger ou complet) | [Déploiement](docs/deployment-guide.md) · [Profils](docs/profils.md) |
 | Savoir ce qui est détecté | [Alertes et détection](docs/alerts.md) |
 | Brancher un assistant IA en lecture seule | [Serveur MCP](docs/mcp.md) |
-| Suivre une démonstration | [Parcours de démo](docs/demo-parcours.md) |
+| Suivre une démonstration | [Parcours de démo](docs/demo-parcours.md) · [Démonstration en lecture seule](docs/demo-en-ligne.md) |
 | Savoir ce qui arrive | [Feuille de route](ROADMAP.md) |
 
 Sous le capot : Zeek, Snort 3, Suricata 7, Elasticsearch, Grafana, Arkime, ntopng et NetBox, orchestrés par Docker Compose.

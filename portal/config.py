@@ -88,6 +88,11 @@ VERSION = _read_version()
 LICENSE_KEY = os.getenv("LICENSE_KEY", "").strip()
 LICENSE_ENFORCE = os.getenv("LICENSE_ENFORCE", "false").strip().lower() == "true"
 
+# Mode démonstration (scripts/demo/docker-compose.demo.yml) : portail ouvert sans connexion,
+# en lecture seule, avec un bandeau « données fictives ». À n'activer que sur une instance
+# alimentée par le simulateur : jamais sur une sonde qui voit du vrai trafic.
+DEMO_MODE = os.getenv("OCELLANE_DEMO", "false").strip().lower() == "true"
+
 # Credentials du portail (authentification)
 PORTAL_USERNAME = os.getenv("PORTAL_USERNAME", "admin")
 PORTAL_PASSWORD = os.getenv("PORTAL_PASSWORD", "")   # vide = portail désactivé si pas défini

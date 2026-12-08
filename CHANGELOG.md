@@ -6,6 +6,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions : [S
 
 ### Ajouté
 - **Preuves d'une alerte.** Chaque alerte de la page *Alertes IDS*, Snort compris, ouvre ses preuves : flux Zeek et journaux de la même connexion (DNS, HTTP, TLS, fichiers, notices), alertes des autres moteurs, activité de la paire d'hôtes sur ± 5 min, sessions et PCAP capturés si l'option `arkime` est active. Aussi depuis la page *Incidents*, qui propose en plus les sessions et le PCAP de tout l'incident. Aussi par API : `/api/evidence`. Voir [Vérifier une alerte](docs/alerts.md#vérifier-une-alerte).
+- **Démonstration en lecture seule.** `make demo-up` lance sur votre poste le portail avec des données fictives, sans compte et sans rien capturer : mode `OCELLANE_DEMO=true`, lecture seule, bandeau « données fictives ». Voir [docs/demo-en-ligne.md](docs/demo-en-ligne.md). Les alertes simulées ont maintenant leur flux et leurs journaux, pour que leurs preuves soient remplies.
 - **Inventaire des équipements.** Nouvelle page *Équipements* : chaque adresse interne vue dans le trafic, sans agent ni scan, avec premier et dernier vu, volume, services rendus, nom et MAC annoncés en DHCP, logiciels identifiés, et un score par hôte sur 100 qui explique ses raisons (alertes, beacons, services à risque exposés, logiciels obsolètes). Export CSV.
 
 ## 2.2.0 — première publication publique

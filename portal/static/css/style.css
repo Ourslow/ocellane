@@ -450,6 +450,15 @@ body.nav-rail .sidebar-footer { justify-content: center; }
 body.nav-rail .nav-rail-btn .bi { transform: rotate(180deg); }
 
 /* Topbar */
+.demo-banner {
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--accent-deep);
+  color: var(--accent-bright);
+  font-size: .82rem;
+  padding: .35rem 1.5rem;
+  text-align: center;
+}
+
 .topbar {
   background: color-mix(in srgb, var(--bg-elev-1) 88%, transparent);
   backdrop-filter: blur(8px);

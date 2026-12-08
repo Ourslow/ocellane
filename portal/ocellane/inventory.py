@@ -88,7 +88,8 @@ def _conn_hosts(hours):
                 if v:
                     h[key] = v if h[key] is None else pick(h[key], v)
             if side == "resp":
-                h["services"] = [int(p["key"]) for p in b.get("served", {}).get("ports", {}).get("buckets", [])]
+                h["services"] = [int(p["key"]) for p in b.get("served", {}).get("ports", {}).get("buckets", [])
+                                 if int(p["key"]) > 0]   # 0 = ICMP, pas un service
     return hosts
 
 

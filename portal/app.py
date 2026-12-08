@@ -178,6 +178,59 @@ def _load_user(user_id):
     return _User(u["username"], u["role"]) if u else None
 
 
+DEMO_USER = "demo"
+
+
+@login_manager.request_loader
+def _demo_visitor(_request):
+    """Mode démonstration : tout visiteur est le compte « demo », en lecture seule.
+    Hors mode démonstration, ne fait rien (connexion normale)."""
+    return _User(DEMO_USER, "viewer") if config.DEMO_MODE else None
+
+
+# Mode démonstration : ces routes lancent un script d'analyse. Leur réponse est gardée
+# DEMO_CACHE_SECONDS et une seule exécution a lieu à la fois, pour qu'un visiteur ne puisse
+# pas faire tourner le processeur en boucle.
+DEMO_CACHED_PATHS = ("/api/ioc-graph", "/api/ioc-scores", "/api/topology", "/api/app-flows",
+                     "/api/voip-stats", "/api/pcap-analysis")
+DEMO_CACHE_SECONDS = 600
+_DEMO_CACHE: dict = {}
+_DEMO_RUNNING = threading.Lock()
+
+
+@app.before_request
+def demo_guard():
+    if not config.DEMO_MODE:
+        return None
+    if request.path == "/login" and request.method == "POST":
+        return _forbidden("Démonstration : la connexion est désactivée.")
+    if request.path in DEMO_CACHED_PATHS and request.method == "GET":
+        hit = _DEMO_CACHE.get(request.full_path)
+        if hit and _time_mod.monotonic() - hit[0] < DEMO_CACHE_SECONDS:
+            return Response(hit[1], status=hit[2], mimetype=hit[3])
+        if not _DEMO_RUNNING.acquire(blocking=False):
+            return jsonify({"error": "Analyse en cours, réessayez dans un instant."}), 503
+        g.demo_running = True
+    return None
+
+
+@app.after_request
+def demo_store(response):
+    if getattr(g, "demo_running", False):
+        g.demo_running = False
+        _DEMO_RUNNING.release()
+        if response.status_code == 200 and not response.direct_passthrough and len(_DEMO_CACHE) < 64:
+            _DEMO_CACHE[request.full_path] = (_time_mod.monotonic(), response.get_data(), 200, response.mimetype)
+    return response
+
+
+@app.teardown_request
+def demo_release(_exc):
+    if getattr(g, "demo_running", False):   # exception avant after_request
+        g.demo_running = False
+        _DEMO_RUNNING.release()
+
+
 def _check_credentials(username: str, password: str):
     """Compte (sans hash) si les identifiants sont valides, sinon None (temps constant sur le compte d'amorçage)."""
     return nw_users.verify(username, password)
@@ -230,7 +283,9 @@ def enforce_read_only_role():
     sur l'état) et la connexion restent permises."""
     if request.method not in MUTATING_METHODS or not current_user.is_authenticated:
         return None
-    if request.path in ("/login", "/csp-report") or request.path.endswith("/explain"):
+    if request.path == "/csp-report":
+        return None
+    if not config.DEMO_MODE and (request.path == "/login" or request.path.endswith("/explain")):
         return None
     if current_user.role == "viewer":
         return _forbidden("Rôle lecture seule : action non autorisée.")
@@ -531,6 +586,7 @@ def _inject_globals():
         "range_days":        max(1, min(30, range_hours // 24 or 1)),
         "range_label":       RANGE_LABELS[range_key],
         "range_options":     [(k, RANGE_LABELS[k]) for k in RANGES],
+        "demo_mode": config.DEMO_MODE,
         # Outils complémentaires (liens externes du menu / boutons contextuels)
         "tool_urls": {
             "kibana": config.OCELLANE_KIBANA_URL,

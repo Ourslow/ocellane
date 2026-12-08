@@ -646,6 +646,46 @@ def gen_suricata_alert(ts):
         "source": {"geo": attack_geo(src)},
     }
 
+def gen_flow_for_alert(alert):
+    """Journaux Zeek de la connexion qui a déclenché une alerte Suricata : même Community ID,
+    même uid. Sans eux, les preuves d'une alerte simulée seraient vides."""
+    ts, uid = alert["@timestamp"], random_uid()
+    proto = alert["proto"].lower()
+    ids = {"id.orig_h": alert["src_ip"], "id.orig_p": alert["src_port"],
+           "id.resp_h": alert["dest_ip"], "id.resp_p": alert["dest_port"]}
+    service = {22: "ssh", 53: "dns", 80: "http", 8080: "http", 443: "ssl", 3389: "rdp"}.get(alert["dest_port"])
+    conn = {"ts": ts, "@timestamp": ts, "uid": uid, **ids, "proto": proto,
+            "duration": round(random.uniform(0.05, 12.0), 6),
+            "orig_bytes": random.randint(200, 6000), "resp_bytes": random.randint(200, 90000),
+            "orig_pkts": random.randint(3, 60), "resp_pkts": random.randint(3, 120),
+            "conn_state": random.choice(["SF", "SF", "RSTO", "S1"]), "community_id": alert["community_id"],
+            "log_type": "zeek", "log_source": "conn"}
+    if service:
+        conn["service"] = service
+    docs = [conn]
+    base = {"ts": ts, "@timestamp": ts, "uid": uid, **ids, "log_type": "zeek"}
+    if service == "http":
+        docs.append({**base, "method": random.choice(["GET", "POST"]), "host": alert["dest_ip"],
+                     "uri": random.choice(["/login", "/admin/", "/api/v1/status", "/index.php"]),
+                     "status_code": random.choice([200, 302, 401, 404]),
+                     "user_agent": random.choice(["curl/7.68.0", "python-requests/2.28", "Mozilla/5.0"]),
+                     "log_source": "http"})
+    elif service == "ssl":
+        docs.append({**base, "version": random.choice(["TLSv12", "TLSv13"]), "server_name": alert["dest_ip"],
+                     "cipher": "TLS_AES_256_GCM_SHA384", "validation_status": "self signed certificate",
+                     "log_source": "ssl"})
+    elif service == "dns":
+        docs.append({**base, "query": "update-check.example.net", "qtype_name": "A", "rcode_name": "NOERROR",
+                     "log_source": "dns"})
+    return docs
+
+
+def add_alert_with_flow(zeek_batch, suricata_batch, ts):
+    alert = gen_suricata_alert(ts)
+    suricata_batch.append(alert)
+    zeek_batch.extend(gen_flow_for_alert(alert))
+
+
 def gen_long_connection(ts, src=None, dst=None):
     """Connexion longue (> 1h) — détectée par beacon-detect comme tunnel potentiel"""
     src = src or random.choice(INTERNAL_IPS)
@@ -866,7 +906,7 @@ def main():
         for _ in range(random.randint(0, ids_count)):
             snort_batch.append(gen_snort_alert(random_ts(current_time, 300)))
         for _ in range(random.randint(0, ids_count)):
-            suricata_batch.append(gen_suricata_alert(random_ts(current_time, 300)))
+            add_alert_with_flow(batch, suricata_batch, random_ts(current_time, 300))
 
         # --- Attaques simulées ---
         if args.attack:
@@ -892,7 +932,7 @@ def main():
                     })
                 for _ in range(random.randint(5, 20)):
                     snort_batch.append(gen_snort_alert(random_ts(current_time, 60)))
-                    suricata_batch.append(gen_suricata_alert(random_ts(current_time, 60)))
+                    add_alert_with_flow(batch, suricata_batch, random_ts(current_time, 60))
 
             # DGA burst toutes les ~3h
             if random.random() < 0.05:
@@ -900,7 +940,7 @@ def main():
                     ts = random_ts(current_time, 120)
                     batch.append(gen_dns_log(ts, suspicious=True))
                     batch.append(gen_notice_log(ts, "DNSEntropy::High_Entropy_DNS"))
-                    suricata_batch.append(gen_suricata_alert(random_ts(current_time, 120)))
+                    add_alert_with_flow(batch, suricata_batch, random_ts(current_time, 120))
 
             # DNS tunneling (sous-domaines > 40 chars)
             if random.random() < 0.04:
@@ -944,7 +984,7 @@ def main():
                     doc["orig_bytes"] = random.randint(100000, 5000000)
                     batch.append(doc)
                 snort_batch.append(gen_snort_alert(random_ts(current_time, 60)))
-                suricata_batch.append(gen_suricata_alert(random_ts(current_time, 60)))
+                add_alert_with_flow(batch, suricata_batch, random_ts(current_time, 60))
 
         # Envoyer les batches si assez gros
         if len(batch) >= batch_size:

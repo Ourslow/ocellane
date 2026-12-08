@@ -1,4 +1,4 @@
-.PHONY: profile start stop restart status logs demo demo-fast demo-client sim build clean update-intel setup-geoip llm-pull install install-service portal portal-stop portal-log mcp mcp-stop mcp-token mcp-log setup-es setup-ilm arkime-expire brand-sync license-status setup-netflow netflow-test health health-json health-no-color help arkime-init arkime-reset observability observability-stop demo-netbox kibana-setup demo-data demo-data-clean test lint check proxy-ca backup backup-config restore upgrade version
+.PHONY: profile start stop restart status logs demo demo-fast demo-client sim build clean update-intel setup-geoip llm-pull install install-service portal portal-stop portal-log mcp mcp-stop mcp-token mcp-log setup-es setup-ilm arkime-expire brand-sync license-status setup-netflow netflow-test health health-json health-no-color help arkime-init arkime-reset observability observability-stop demo-netbox kibana-setup demo-data demo-data-clean demo-up demo-down test lint check proxy-ca backup backup-config restore upgrade version
 
 # ============================================================
 # Exploitation — installation, sauvegarde, restauration, mise à jour
@@ -89,6 +89,14 @@ demo-data:
 
 demo-data-clean:
 	@for i in $$(curl -s "$(ES)/_cat/indices/*-sim?h=index"); do echo "  $$i : $$(curl -s -o /dev/null -w '%{http_code}' -XDELETE "$(ES)/$$i")"; done
+
+# Démonstration en lecture seule (portail + Elasticsearch + simulateurs, données fictives) : docs/demo-en-ligne.md
+DEMO_COMPOSE = docker compose -f scripts/demo/docker-compose.demo.yml
+demo-up:
+	@scripts/demo/up.sh
+
+demo-down:
+	@DEMO_SECRET_KEY=unused $(DEMO_COMPOSE) down --volumes
 
 # Premier lancement d'Arkime : création des index ES (arkime_*). L'utilisateur
 # admin/admin est créé au démarrage du service (--add-admin) — changer le mot de

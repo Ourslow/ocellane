@@ -6,7 +6,7 @@ Trafic « site » cohérent avec la démo NetBox : serveurs 10.0.3.x, postes 10.
 import json, random, sys, urllib.request
 from datetime import datetime, timedelta, timezone
 
-ES = "http://localhost:9200"
+ES = __import__("os").environ.get("ES_URL", "http://localhost:9200")
 HOURS = int(sys.argv[1]) if len(sys.argv) > 1 else 24
 random.seed(42)
 now = datetime.now(timezone.utc)
