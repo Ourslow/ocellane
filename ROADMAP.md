@@ -4,7 +4,7 @@ Ce qui est prévu pour les prochaines versions, et dans quelle édition. Les dat
 
 **Principe.** L'édition Community reste une sonde complète et utile : installation, moteurs, portail, tableaux de bord, santé et documentation ne seront jamais payants. L'édition Pro ajoute ce qui sert à exploiter plusieurs sondes, à produire des livrables et à être accompagné (voir [docs/edition-pro.md](docs/edition-pro.md)).
 
-Pour proposer une idée ou réagir à une ligne : ouvrez une discussion ou une issue « Proposer une fonction ».
+Pour proposer une idée ou réagir à une ligne : ouvrez une issue « Proposer une fonction ».
 
 ## Prochaines étapes
 
