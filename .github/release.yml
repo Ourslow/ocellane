@@ -1,0 +1,15 @@
+# Notes de version générées par GitHub, classées par étiquette de PR.
+changelog:
+  exclude:
+    labels: ["interne"]
+  categories:
+    - title: "Nouveautés"
+      labels: ["idée", "fonction"]
+    - title: "Corrections"
+      labels: ["bug"]
+    - title: "Sécurité"
+      labels: ["sécurité"]
+    - title: "Documentation"
+      labels: ["documentation"]
+    - title: "Autres changements"
+      labels: ["*"]

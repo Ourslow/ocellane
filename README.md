@@ -25,16 +25,29 @@ Tout tourne sur votre machine. Aucune donnée ne sort.
 
 **Pour qui ?** Les PME et les infogérants qui n'ont pas de SOC.
 
+## Ce que vous obtenez
+
+| Domaine | Ce que vous voyez |
+|---|---|
+| **Trafic** | Qui parle à qui, combien, avec quelle application. Flux de la sonde et NetFlow / IPFIX / sFlow de vos équipements. |
+| **Performance** | Temps de réponse des applications, santé TCP (retransmissions, fenêtres pleines), suivi de SLA, sondes actives. |
+| **Détection** | Jusqu'à trois moteurs sur le même trafic, beacons et mouvements latéraux, alertes regroupées en incidents. |
+| **Preuves** | Journaux de connexion, DNS, HTTP et TLS ; capture des paquets en option. |
+| **Exploitation** | Un portail, des tableaux de bord prêts, contrôle de santé, sauvegarde, mise à jour, rétention automatique. |
+| **Assistants IA** | Un serveur MCP en lecture seule pour interroger la sonde depuis votre assistant. |
+
 ## Démarrer
 
-Il faut une machine Ubuntu (22.04 ou 24.04, 4 vCPU, 16 Go de RAM) et un port miroir.
+1. **Une machine** Ubuntu 22.04 ou 24.04 : 4 vCPU et 8 Go de RAM suffisent pour le profil léger ([profils](docs/profils.md)).
+2. **Une copie du trafic** : un port miroir (SPAN) ou un TAP vers une seconde carte réseau.
+3. **L'installation** :
+   ```bash
+   git clone https://github.com/Ourslow/ocellane.git && cd ocellane
+   ./install.sh
+   ```
+4. **Le portail** : ouvrez `http://<IP-de-la-sonde>:5050`. Les identifiants s'affichent à la fin de l'installation.
 
-```bash
-git clone https://github.com/Ourslow/ocellane.git && cd ocellane
-./install.sh
-```
-
-Trente minutes plus tard, le portail affiche vos premiers flux. Pas de trafic sous la main ? `make demo-data` remplit le portail avec des données de démonstration.
+Les premiers flux arrivent en quelques minutes. `make health` vérifie que tout tourne. Pas de trafic sous la main ? `make demo-data` remplit le portail avec des données de démonstration.
 
 ## Éditions
 
@@ -45,6 +58,32 @@ Trente minutes plus tard, le portail affiche vos premiers flux. Pas de trafic so
 | IA locale, rapports, conformité, comptes et rôles, support | | ✓ |
 
 L'édition Community ne sera jamais bridée. Détail : [docs/edition-pro.md](docs/edition-pro.md).
+
+## Questions fréquentes
+
+**Quelle machine faut-il ?**
+Le profil léger tourne avec environ 4 Go de RAM utilisés (VM de 4 vCPU et 8 Go). Le profil complet demande 8 à 12 Go, le profil labo avec tous les services 16 Go. Le disque dépend du volume de trafic et de la rétention.
+
+**La sonde peut-elle gêner mon réseau ?**
+Non. Elle écoute une copie du trafic et n'est jamais en coupure. Elle ne bloque rien par défaut ; le blocage automatique est une option à activer.
+
+**Combien de temps les données sont-elles gardées ?**
+30 jours pour les journaux et les flux, 90 jours pour les détections, purgés automatiquement. Tout se règle dans `.env` (`ES_RETENTION_DAYS`…). La capture complète des paquets est une option, coupée dans le profil léger.
+
+**Mes données sortent-elles du réseau ?**
+Non. L'analyse et le stockage restent sur la sonde. Elle télécharge seulement ses images, ses règles de détection et des listes publiques de menaces.
+
+**Y a-t-il de la télémétrie ?**
+Aucune. La sonde n'appelle jamais l'éditeur, et la licence Pro se vérifie hors ligne.
+
+**Et le trafic chiffré ?**
+Il n'est pas déchiffré. La sonde exploite ce qui reste visible : noms de serveurs, certificats, durées, volumes et temps de réponse.
+
+**Est-ce que ça remplace mon pare-feu ou mon antivirus ?**
+Non, ça les complète. Ils protègent ; la sonde montre ce qui passe vraiment et ce qui leur a échappé.
+
+**Quelle différence entre Community et Pro ?**
+La Community est la sonde complète, sans limite de durée, de débit ni de nombre de sondes. La Pro ajoute ce qui sert à exploiter et à rendre compte : IA locale, rapports, conformité, comptes et rôles, support. Voir [Éditions](#éditions).
 
 ## Pour aller plus loin
 
@@ -58,6 +97,7 @@ Toute la partie technique est dans `docs/` :
 | Savoir ce qui est détecté | [Alertes et détection](docs/alerts.md) |
 | Brancher un assistant IA en lecture seule | [Serveur MCP](docs/mcp.md) |
 | Suivre une démonstration | [Parcours de démo](docs/demo-parcours.md) |
+| Savoir ce qui arrive | [Feuille de route](ROADMAP.md) |
 
 Sous le capot : Zeek, Snort 3, Suricata 7, Elasticsearch, Grafana, Arkime, ntopng et NetBox, orchestrés par Docker Compose.
 

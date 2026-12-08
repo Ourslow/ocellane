@@ -4,6 +4,7 @@ Merci de votre intérêt. Les retours de terrain (« ça ne marche pas sur mon r
 
 ## Avant de commencer
 
+- **Question, idée, retour de terrain** : ouvrez une [discussion](https://github.com/Ourslow/ocellane/discussions). Ce qui est prévu est dans la [feuille de route](ROADMAP.md).
 - **Bug** : ouvrez une issue avec la version, le mode de déploiement, ce que vous attendiez et ce que vous avez vu. Joignez la sortie de `make health`.
 - **Nouvelle fonction** : ouvrez d'abord une issue pour en discuter, surtout si elle touche l'architecture ou ajoute un service.
 - **Vulnérabilité** : jamais en issue publique, voir [SECURITY.md](SECURITY.md).

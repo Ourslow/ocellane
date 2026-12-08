@@ -1,0 +1,38 @@
+name: "Signaler un bug"
+description: "Quelque chose ne marche pas comme prévu"
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Une vulnérabilité ne se signale jamais ici : voir SECURITY.md. Ne collez ni adresse IP publique réelle, ni nom de client, ni secret.
+  - type: input
+    id: version
+    attributes:
+      label: "Version (fichier VERSION ou page Statut)"
+    validations:
+      required: true
+  - type: dropdown
+    id: deploiement
+    attributes:
+      label: "Déploiement"
+      options: ["Une VM", "Deux VM (capteurs / données)", "Machine physique", "Autre"]
+    validations:
+      required: true
+  - type: dropdown
+    id: profil
+    attributes:
+      label: "Profil"
+      options: ["lite", "full", "lab", "Je ne sais pas"]
+  - type: textarea
+    id: attendu
+    attributes:
+      label: "Ce que vous attendiez, ce que vous avez vu"
+    validations:
+      required: true
+  - type: textarea
+    id: health
+    attributes:
+      label: "Sortie de make health"
+      render: text

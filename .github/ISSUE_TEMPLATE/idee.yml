@@ -1,0 +1,24 @@
+name: "Proposer une fonction"
+description: "Une vue, une détection ou une intégration qui vous manque"
+title: "[idée] "
+labels: ["idée"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Avant d'ouvrir : la [feuille de route](https://github.com/Ourslow/ocellane/blob/main/ROADMAP.md) dit ce qui est déjà prévu. Pour en discuter d'abord, les Discussions sont plus adaptées.
+  - type: textarea
+    id: besoin
+    attributes:
+      label: "Le problème à résoudre"
+      placeholder: "Sur mon réseau, je n'arrive pas à savoir…"
+    validations:
+      required: true
+  - type: textarea
+    id: proposition
+    attributes:
+      label: "Ce que vous proposez"
+  - type: textarea
+    id: contexte
+    attributes:
+      label: "Contexte (taille du réseau, nombre de sites, infogérant ou interne)"
