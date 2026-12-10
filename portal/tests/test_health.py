@@ -137,3 +137,11 @@ def test_parsers_edge_cases():
     assert health._parse_netbox(FakeResponse(body={"netbox-version": "4.7", "rq-workers-running": 1})) == ("up", "v4.7 · workers=1")
     assert health._parse_grafana(FakeResponse(text="<html>"))[0] == "up"
     assert health._parse_es(FakeResponse(text="nope")) == ("degraded", "Réponse non parseable")
+
+
+def test_core_service_without_url_is_not_checked(fake_http):
+    # Démonstration ou profil sans Grafana ni Prometheus : URL vides, donc ni contrôle ni « indisponible ».
+    _all_up(fake_http)
+    services, status = health.check_all(ES, "", "", "")
+    assert [s["name"] for s in services] == ["Elasticsearch"]
+    assert status == "up"

@@ -1543,20 +1543,21 @@ def get_tcp_perf(ip=None, hours=24):
                     "tl":  {**_timeline_agg(hours), "aggs": {"avg": {"avg": {"field": "rtt"}}}},
                 },
             },
-            # Volume total par IP source (dénominateur du % retransmissions)
-            "per_ip": {"terms": {"field": "id.orig_h.keyword", "size": 100}},
-            # history contient T ou t → retransmission
-            "retrans": {
-                "filter": {"regexp": {"history.keyword": ".*[Tt].*"}},
-                "aggs": {"per_ip": {"terms": {"field": "id.orig_h.keyword", "size": 10}}},
+            # Retransmissions par IP source : les 10 IP qui en ont le plus, chacune avec son
+            # total de connexions (doc_count) pour un pourcentage exact. history contient T ou t.
+            "retrans_ip": {
+                "terms": {"field": "id.orig_h.keyword", "size": 10, "order": {"retrans": "desc"}},
+                "aggs": {"retrans": {"filter": {"regexp": {"history.keyword": ".*[Tt].*"}}}},
             },
-            # history contient W ou w → zero-window (ratio global + top IPs)
+            # history contient W ou w → zero-window (ratio global, sparkline KPI)
             "zero_win": {
                 "filter": {"regexp": {"history.keyword": ".*[Ww].*"}},
-                "aggs": {
-                    "per_ip": {"terms": {"field": "id.orig_h.keyword", "size": 10}},
-                    "tl":     _timeline_agg(hours),   # sparkline KPI
-                },
+                "aggs": {"tl": _timeline_agg(hours)},
+            },
+            # Zero-windows par IP source, avec le total de connexions de chaque IP
+            "zero_win_ip": {
+                "terms": {"field": "id.orig_h.keyword", "size": 10, "order": {"zw": "desc"}},
+                "aggs": {"zw": {"filter": {"regexp": {"history.keyword": ".*[Ww].*"}}}},
             },
         },
     }
@@ -1583,14 +1584,12 @@ def get_tcp_perf(ip=None, hours=24):
             result["p95_rtt_ms"] = round(float(p95) * 1000, 2)
 
     # ── Top IPs par retransmissions ──
-    total_per_ip = {b["key"]: b["doc_count"]
-                    for b in aggs.get("per_ip", {}).get("buckets", [])}
     rows = []
-    for b in aggs.get("retrans", {}).get("per_ip", {}).get("buckets", []):
-        ip_, cnt = b["key"], b["doc_count"]
-        tot = total_per_ip.get(ip_, cnt)
-        rows.append({"ip": ip_, "count": cnt,
-                     "retransmit_pct": round(cnt / tot * 100, 2) if tot > 0 else 0.0})
+    for b in aggs.get("retrans_ip", {}).get("buckets", []):
+        ip_, tot, cnt = b["key"], b["doc_count"], b.get("retrans", {}).get("doc_count", 0)
+        if cnt:
+            rows.append({"ip": ip_, "count": cnt, "total": tot,
+                         "retransmit_pct": round(cnt / tot * 100, 2) if tot > 0 else 0.0})
     rows.sort(key=lambda x: x["retransmit_pct"], reverse=True)
     result["top_retransmit_ips"] = rows[:10]
 
@@ -1601,11 +1600,11 @@ def get_tcp_perf(ip=None, hours=24):
     if conn_total_real > 0:
         result["zero_window_pct"] = round(zw_total / conn_total_real * 100, 2)
     rows = []
-    for b in zw.get("per_ip", {}).get("buckets", []):
-        ip_, cnt = b["key"], b["doc_count"]
-        tot = total_per_ip.get(ip_, cnt)
-        rows.append({"ip": ip_, "count": cnt,
-                     "zero_window_pct": round(cnt / tot * 100, 2) if tot > 0 else 0.0})
+    for b in aggs.get("zero_win_ip", {}).get("buckets", []):
+        ip_, tot, cnt = b["key"], b["doc_count"], b.get("zw", {}).get("doc_count", 0)
+        if cnt:
+            rows.append({"ip": ip_, "count": cnt, "total": tot,
+                         "zero_window_pct": round(cnt / tot * 100, 2) if tot > 0 else 0.0})
     rows.sort(key=lambda x: x["zero_window_pct"], reverse=True)
     result["top_zero_window_ips"] = rows[:10]
 

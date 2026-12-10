@@ -87,4 +87,4 @@ def test_seed_once_stops_after_first_fill(monkeypatch):
     monkeypatch.setattr(seed, "events", lambda hours: calls.append(("events", hours)))
     monkeypatch.setattr(seed.time, "sleep", lambda s: (_ for _ in ()).throw(AssertionError("boucle")))
     seed.main(["--once"])
-    assert calls == ["wait", "baseline", ("events", 24)]
+    assert calls == ["wait", "baseline", ("events", seed.EVENT_HOURS)]

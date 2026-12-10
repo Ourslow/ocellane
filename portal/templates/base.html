@@ -194,12 +194,14 @@
           <i class="bi bi-activity"></i> <span data-i18n="nav_status">Statut services</span>
         </a>
       </li>
+      {% if grafana_url %}
       <li class="nav-item">
         <a href="{{ grafana_url | browser_url }}" target="_blank" class="nav-link">
           <i class="bi bi-bar-chart-fill"></i> <span>Grafana</span>
           <i class="bi bi-box-arrow-up-right ms-auto" style="font-size:.65rem;opacity:.5"></i>
         </a>
       </li>
+      {% endif %}
       {# Outils complémentaires — liens externes, affichés si l'URL est configurée #}
       {% for key, label, icon in [('kibana','Kibana','bi-search'), ('ntopng','ntopng','bi-pie-chart'), ('arkime','Arkime','bi-hdd-stack-fill'), ('netbox','NetBox','bi-diagram-3')] %}
       {% if tool_urls[key] %}
@@ -266,7 +268,7 @@
           <i class="bi bi-box me-1"></i>Proxmox {{ proxmox_node }}
         </span>
         {% endif %}
-        {% if grafana_dashboard_uid %}
+        {% if grafana_dashboard_uid and grafana_url %}
         <a href="{{ (grafana_url.rstrip('/') + '/d/' + grafana_dashboard_uid) | browser_url }}"
            target="_blank" class="btn btn-sm btn-outline-warning"
            title="Ouvrir le dashboard Grafana correspondant à cette page">
@@ -414,7 +416,7 @@
     { icon: 'bi-hdd-stack',              label: 'Machines virtuelles',       url: '/vms',              hint: 'Proxmox VMs' },
     { icon: 'bi-grid-3x3-gap',           label: 'Catalogue outils',          url: '/catalog',          hint: 'Open-source & commercial' },
     {% if compare_enabled %}{ icon: 'bi-bar-chart-steps',        label: 'Comparaison',               url: '/compare',          hint: 'Matrice de fonctions' },{% endif %}
-    { icon: 'bi-bar-chart-fill',         label: 'Grafana',                   url: '{{ grafana_url | browser_url }}', hint: 'Dashboards · alerting', blank: true },
+    {% if grafana_url %}{ icon: 'bi-bar-chart-fill',         label: 'Grafana',                   url: '{{ grafana_url | browser_url }}', hint: 'Dashboards · alerting', blank: true },{% endif %}
     {% if tool_urls.kibana %}{ icon: 'bi-search',        label: 'Kibana',  url: '{{ tool_urls.kibana | browser_url }}/app/discover#/?_a=(dataSource:(dataViewId:%27ocellane-zeek%27,type:dataView))', hint: 'Explorer les logs Zeek / IDS', blank: true },{% endif %}
     {% if tool_urls.ntopng %}{ icon: 'bi-pie-chart',     label: 'ntopng',  url: '{{ tool_urls.ntopng | browser_url }}', hint: 'Visibilité applicative nDPI', blank: true },{% endif %}
     {% if tool_urls.arkime %}{ icon: 'bi-hdd-stack-fill', label: 'Arkime', url: '{{ tool_urls.arkime | browser_url }}', hint: 'Full packet capture · sessions', blank: true },{% endif %}

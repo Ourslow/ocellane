@@ -2,8 +2,8 @@
 # Copyright (C) 2026 Nicolas Malok
 """Alimente la démonstration : données fictives uniquement (simulateurs du dépôt).
 
-Au démarrage : 7 jours de trafic sain, 24 h de NetFlow, 24 h d'alertes et de scénarios
-d'attaque. Ensuite, toutes les DEMO_REFRESH_HOURS heures : le trafic sain est recalculé
+Au démarrage : 7 jours de trafic sain, 48 h de NetFlow, 48 h d'alertes et de scénarios
+d'attaque (deux jours, pour que la comparaison avec la période précédente ait un sens). Ensuite, toutes les DEMO_REFRESH_HOURS heures : le trafic sain est recalculé
 par rapport à maintenant, une tranche d'alertes est ajoutée et les index de plus de
 DEMO_KEEP_DAYS jours sont supprimés, pour que la démo reste à jour sans grossir.
 
@@ -23,6 +23,7 @@ from pathlib import Path
 ES = os.environ.get("OCELLANE_ES_URL", "http://elasticsearch:9200").rstrip("/")
 REFRESH_HOURS = int(os.environ.get("DEMO_REFRESH_HOURS", "6"))
 KEEP_DAYS = int(os.environ.get("DEMO_KEEP_DAYS", "8"))
+EVENT_HOURS = 48   # alertes et NetFlow simulés au démarrage
 ROOT = Path(__file__).resolve().parents[2]
 DAY_RE = re.compile(r"(\d{4}\.\d{2}\.\d{2})")
 
@@ -79,7 +80,7 @@ def baseline():
     for name in stale_sim_indices(indices("*-sim"), today):
         es("DELETE", f"/{name}")
     run("scripts/demo/sim-perf.py", "7")
-    run("scripts/demo/sim-netflow.py", "24")
+    run("scripts/demo/sim-netflow.py", str(EVENT_HOURS))
 
 
 def events(hours):
@@ -101,7 +102,7 @@ def main(argv=None):
         print("données déjà présentes : pas de nouvelle initialisation", flush=True)
     else:
         baseline()
-        events(24)
+        events(EVENT_HOURS)
     if once:
         return
     while True:

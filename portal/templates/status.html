@@ -242,9 +242,11 @@
 <div class="card">
   <div class="card-header"><i class="bi bi-link-45deg me-2"></i>Accès rapide</div>
   <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+    {% if config_grafana_url %}
     <a href="{{ config_grafana_url | browser_url }}" target="_blank" class="btn btn-outline-primary btn-sm">
       <i class="bi bi-bar-chart me-1"></i>Grafana
     </a>
+    {% endif %}
     {% if config_autoblock_url %}
     <a href="{{ config_autoblock_url | browser_url }}/health" target="_blank" class="btn btn-outline-secondary btn-sm">
       <i class="bi bi-shield-check me-1"></i>AutoBlock

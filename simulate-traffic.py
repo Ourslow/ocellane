@@ -280,7 +280,7 @@ def random_ts(base_time, jitter_seconds=300):
     ts = base_time + timedelta(seconds=offset)
     return ts.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
-CONN_HISTORY_BASE = ["ShADadFf", "ShADadfF", "Dd", "ShAdDaFf", "S", "OTH", "ShAFf"]
+CONN_HISTORY_BASE = ["ShADadFf", "ShADadfF", "Dd", "ShAdDaFf", "S", "ShR", "ShAFf"]   # jamais de « T » ni de « W » ici : ils marquent retransmission et zero-window
 
 def _ip_health_profile(ip):
     """Profil de santé déterministe par IP destination (même IP -> même
@@ -291,7 +291,7 @@ def _ip_health_profile(ip):
     contraste démonstratif."""
     h = int(hashlib.md5(ip.encode()).hexdigest(), 16)
     if (h % 100) < 20:  # ~20% des IPs ont des problèmes de perf persistants
-        return {"zw_p": 0.12, "retrans_p": 0.15, "rtt_range": (0.08, 0.4)}
+        return {"zw_p": 0.08, "retrans_p": 0.10, "rtt_range": (0.08, 0.4)}
     return {"zw_p": 0.005, "retrans_p": 0.01, "rtt_range": (0.001, 0.06)}
 
 
@@ -344,6 +344,13 @@ def gen_conn_log(ts):
 
     return doc
 
+def dns_rtt():
+    """Temps de réponse DNS plausible : quelques millisecondes, parfois quelques dizaines."""
+    if random.random() < 0.02:
+        return round(random.uniform(0.03, 0.048), 6)
+    return round(random.lognormvariate(-4.6, 0.45), 6)   # médiane ≈ 10 ms
+
+
 def gen_dns_log(ts, suspicious=False):
     src = random.choice(INTERNAL_IPS)
     dns_server = random.choice(["8.8.8.8", "8.8.4.4", "1.1.1.1", "172.16.1.140"])
@@ -384,7 +391,7 @@ def gen_dns_log(ts, suspicious=False):
         "RD": True,
         "RA": True,
         "answers": answers,
-        "rtt": round(random.uniform(0.001, 0.5), 6) if rcode == 0 else None,
+        "rtt": dns_rtt() if rcode == 0 else None,
         "log_type": "zeek",
         "log_source": "dns"
     }
@@ -591,8 +598,16 @@ def gen_notice_log(ts, notice_type=None):
         "log_source": "notice"
     }
 
+# Sur un vrai réseau, les alertes critiques sont rares et le bruit de fond est de gravité basse.
+SEVERITY_WEIGHTS = {1: 1, 2: 6, 3: 14}
+
+
+def pick_signature(signatures, severity_of):
+    return random.choices(signatures, weights=[SEVERITY_WEIGHTS.get(severity_of(s), 1) for s in signatures])[0]
+
+
 def gen_snort_alert(ts):
-    sig_msg, classtype, priority, proto = random.choice(SNORT_SIGS)
+    sig_msg, classtype, priority, proto = pick_signature(SNORT_SIGS, lambda s: s[2])
     src = random.choice(ATTACK_IPS)   # attaque toujours depuis une IP externe géolocalisable
     dst = random.choice(INTERNAL_IPS)
     if proto == "icmp":
@@ -619,7 +634,7 @@ def gen_snort_alert(ts):
     }
 
 def gen_suricata_alert(ts):
-    sid, sig_msg, category, severity, mitre_tactic, mitre_technique = random.choice(SURICATA_SIGS_MITRE)
+    sid, sig_msg, category, severity, mitre_tactic, mitre_technique = pick_signature(SURICATA_SIGS_MITRE, lambda s: s[3])
     src = random.choice(ATTACK_IPS)   # attaque toujours depuis une IP externe géolocalisable
     dst = random.choice(INTERNAL_IPS)
     proto = random.choices(["TCP", "UDP", "ICMP"], weights=[60, 30, 10])[0]
@@ -771,7 +786,7 @@ def gen_dns_tunnel(ts):
         "rcode_name": "NOERROR",
         "AA": False, "TC": False, "RD": True, "RA": True,
         "answers": [],
-        "rtt": round(random.uniform(0.05, 0.3), 6),
+        "rtt": round(random.uniform(0.015, 0.045), 6),
         "log_type": "zeek",
         "log_source": "dns"
     }

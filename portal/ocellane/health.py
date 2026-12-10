@@ -173,12 +173,13 @@ def extra_checks(blackbox_url=None, kibana_url=None, ntopng_url=None, arkime_url
 
 
 def check_all(es_url, grafana_url, prometheus_url, autoblock_url, ollama_url=None, extra=None):
-    checks = [
-        ("Elasticsearch", f"{es_url}/_cluster/health",   _parse_es),
-        ("Grafana",       f"{grafana_url}/api/health",   _parse_grafana),
-        ("Prometheus",    f"{prometheus_url}/-/healthy", _parse_prometheus),
-    ]
-    # AutoBlock coupé par le profil de déploiement (lite) : URL vide, pas de contrôle
+    checks = [("Elasticsearch", f"{es_url}/_cluster/health", _parse_es)]
+    # Un service dont l'URL est vide n'est pas déployé (profil de déploiement, démonstration) :
+    # pas de contrôle, donc pas de « indisponible » pour un service qui n'existe pas.
+    if grafana_url:
+        checks.append(("Grafana", f"{grafana_url.rstrip('/')}/api/health", _parse_grafana))
+    if prometheus_url:
+        checks.append(("Prometheus", f"{prometheus_url.rstrip('/')}/-/healthy", _parse_prometheus))
     if autoblock_url:
         checks.append(("AutoBlock", f"{autoblock_url.rstrip('/')}/healthz", _parse_autoblock))
     if ollama_url:

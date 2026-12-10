@@ -42,8 +42,11 @@ def _key(m):
 def get_probes(hours=24):
     """
     Retourne (probes: list, error: str|None), triées : KO d'abord, puis par nom.
-    Liste vide + error=None si Blackbox n'est pas configuré dans Prometheus.
+    Liste vide + error=None si Blackbox n'est pas configuré dans Prometheus, ou si Prometheus
+    n'est pas déployé (URL vide : profil sans Prometheus, démonstration).
     """
+    if not config.OCELLANE_PROMETHEUS_URL:
+        return [], None
     try:
         success = _query('probe_success{job="blackbox"}')
         if not success:

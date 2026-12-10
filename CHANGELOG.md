@@ -16,6 +16,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions : [S
 
 ### Corrigé
 - La page *Analyse PCAP* ne se chargeait pas quand l'assistant IA n'était pas activé.
+- Santé TCP : le pourcentage de retransmissions et de zero-windows d'un hôte pouvait s'afficher à 100 % à tort. Il se rapporte maintenant à toutes les connexions de l'hôte.
+- Un service qui n'est pas déployé (Grafana ou Prometheus sans adresse, comme dans la démonstration) n'est plus signalé « indisponible » sur l'accueil et la page *Statut*, et ses liens disparaissent.
+- Données de démonstration plus plausibles : alertes critiques rares, temps de réponse DNS réalistes, deux jours d'événements pour que la comparaison avec la période précédente ait un sens.
 
 ## 2.2.0 — première publication publique
 
