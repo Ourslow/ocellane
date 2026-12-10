@@ -42,6 +42,7 @@ PRO_FEATURES = {
     "rbac": "Comptes nominatifs et rôles",
     "evidence": "Dossier de preuves exporté (PDF, journaux, PCAP, empreintes)",
     "inventory": "Registre des équipements, alerte sur un équipement inconnu, rapport d'inventaire",
+    "fleet": "Parc de sondes (console multi-sondes)",
     "support": "Support éditeur",
 }
 GRACE_DAYS = 30
