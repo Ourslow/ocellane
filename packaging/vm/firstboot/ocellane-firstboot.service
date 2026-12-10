@@ -1,0 +1,17 @@
+# Assistant de premier démarrage (packaging/vm/firstboot/wizard.py).
+# Ne démarre plus dès que l'installation a réussi.
+[Unit]
+Description=Ocellane - assistant de premier démarrage
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/var/lib/ocellane-firstboot/firstboot.done
+
+[Service]
+Type=simple
+Environment=OCELLANE_ROOT=/opt/ocellane
+ExecStart=/usr/bin/python3 /opt/ocellane/packaging/vm/firstboot/wizard.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

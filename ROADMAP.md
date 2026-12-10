@@ -18,6 +18,8 @@ Aujourd'hui, il faut une machine Ubuntu, `git` et une trentaine de minutes. Dema
 | Assistant de premier démarrage dans le navigateur : interface de capture, profil (`lite`, `full`, `lab`), mot de passe, adresse publique. | |
 | Contrôle `make health` affiché à la fin de l'assistant. | |
 
+État : image OVA et assistant de premier démarrage faits (voir [Machine virtuelle](docs/vm.md)). Restent l'image publiée avec chaque version et l'image ISO d'installation.
+
 ### 2. De l'alerte à la preuve, directement
 
 Chaque alerte et chaque incident ouvrent tout ce qui permet de la vérifier, sans recopier d'adresse ni de date.

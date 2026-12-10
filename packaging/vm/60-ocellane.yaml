@@ -1,0 +1,10 @@
+# Réseau de la machine virtuelle : adresse automatique (DHCP) sur les cartes
+# présentes. La carte de capture reste sans adresse si aucun serveur ne répond.
+network:
+  version: 2
+  ethernets:
+    cartes:
+      match:
+        name: "e*"
+      dhcp4: true
+      optional: true

@@ -47,6 +47,8 @@ Tout tourne sur votre machine. Aucune donnée ne sort.
    ```
 4. **Le portail** : ouvrez `http://<IP-de-la-sonde>:5050`. Les identifiants s'affichent à la fin de l'installation.
 
+Plutôt une machine virtuelle à importer ? L'[image OVA](docs/vm.md) pose les mêmes questions dans le navigateur au premier démarrage.
+
 Les premiers flux arrivent en quelques minutes. `make health` vérifie que tout tourne. Pas de trafic sous la main ? `make demo-data` remplit le portail avec des données de démonstration.
 
 **Juste voir ?** Ouvrez la [démo en ligne](https://ourslow.github.io/ocellane/demo/) : une copie du portail, avec des données fictives, sans rien installer. Pour la démonstration complète sur votre poste : `make demo-up` ([détails](docs/demo-en-ligne.md)).
@@ -96,6 +98,7 @@ Toute la partie technique est dans `docs/` :
 | Comprendre comment c'est fait | [Architecture](docs/architecture.md) |
 | Installer pas à pas, exploiter, dépanner | [Guide complet](docs/guide.md) |
 | Choisir un déploiement (une VM, deux VM, léger ou complet) | [Déploiement](docs/deployment-guide.md) · [Profils](docs/profils.md) |
+| Partir d'une machine virtuelle prête à l'emploi | [Machine virtuelle](docs/vm.md) |
 | Savoir ce qui est détecté | [Alertes et détection](docs/alerts.md) |
 | Brancher un assistant IA en lecture seule | [Serveur MCP](docs/mcp.md) |
 | Suivre une démonstration | [Démo en ligne](https://ourslow.github.io/ocellane/demo/) · [Parcours de démo](docs/demo-parcours.md) · [Démonstration en lecture seule](docs/demo-en-ligne.md) |

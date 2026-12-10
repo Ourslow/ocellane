@@ -1,4 +1,4 @@
-.PHONY: profile start stop restart status logs demo demo-fast demo-client sim build clean update-intel setup-geoip llm-pull install install-service portal portal-stop portal-log mcp mcp-stop mcp-token mcp-log setup-es setup-ilm arkime-expire brand-sync license-status setup-netflow netflow-test health health-json health-no-color help arkime-init arkime-reset observability observability-stop demo-netbox kibana-setup demo-data demo-data-clean demo-up demo-down test lint check proxy-ca backup backup-config restore upgrade version
+.PHONY: profile start stop restart status logs demo demo-fast demo-client sim build clean update-intel setup-geoip llm-pull install install-service portal portal-stop portal-log mcp mcp-stop mcp-token mcp-log setup-es setup-ilm arkime-expire brand-sync license-status setup-netflow netflow-test health health-json health-no-color help arkime-init arkime-reset observability observability-stop demo-netbox kibana-setup demo-data demo-data-clean demo-up demo-down ova test lint check proxy-ca backup backup-config restore upgrade version
 
 # ============================================================
 # Exploitation — installation, sauvegarde, restauration, mise à jour
@@ -97,6 +97,10 @@ demo-up:
 
 demo-down:
 	@DEMO_SECRET_KEY=unused $(DEMO_COMPOSE) down --volumes
+
+# Image OVA prête à l'emploi avec assistant de premier démarrage : docs/vm.md
+ova:
+	@packaging/vm/build-ova.sh
 
 # Premier lancement d'Arkime : création des index ES (arkime_*). L'utilisateur
 # admin/admin est créé au démarrage du service (--add-admin) — changer le mot de
@@ -381,6 +385,7 @@ help:
 	@echo "  make restore ARCHIVE=backups/<archive>.tar.gz"
 	@echo "  make upgrade         Mise à jour vers la dernière version taguée (REF=… pour cibler)"
 	@echo "  make version         Version installée (VERSION)"
+	@echo "  make ova             Image OVA prête à l'emploi avec assistant de premier démarrage (docs/vm.md)"
 	@echo ""
 	@echo "  make test            Tests portail + conventions (pytest)"
 	@echo "  make lint            ruff + bash -n"

@@ -66,3 +66,4 @@ private/
 
 # Tickets générés par n8n / create-ticket.py (données d'exploitation)
 tickets/
+/dist/

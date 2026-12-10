@@ -1,0 +1,13 @@
+# Clés d'hôte SSH propres à chaque machine : l'image n'en contient aucune
+# (sinon toutes les sondes issues de la même image partageraient les mêmes).
+[Unit]
+Description=Ocellane - clés d'hôte SSH propres à cette machine
+Before=ssh.service ssh.socket
+ConditionPathExists=!/etc/ssh/ssh_host_ed25519_key
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ssh-keygen -A
+
+[Install]
+WantedBy=multi-user.target
