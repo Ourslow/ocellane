@@ -42,7 +42,7 @@ Chaque alerte et chaque incident ouvrent tout ce qui permet de la vérifier, san
 
 Répondre d'abord à « qu'y a-t-il sur mon réseau, et qu'est-ce qui pose problème ? », sans agent ni configuration.
 
-État : fait en Community (page *Équipements*, export CSV). Reste la synchronisation avec NetBox et la partie Pro.
+État : fait en Community (page *Équipements*, export CSV). En Pro : registre durable, alerte sur un équipement inconnu et rapport d'inventaire (voir [Registre des équipements](docs/registre-equipements.md)). Restent la synchronisation avec NetBox et la vue de plusieurs sondes.
 
 | Community | Pro |
 |---|---|

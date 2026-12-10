@@ -54,6 +54,7 @@ fournit :
 | `api.add_command(label, url, icône, hint=, key=)` | entrée de la palette de commandes (Ctrl+K) |
 | `api.add_partial(slot, template)` | fragment inséré dans une page Community (slot `status` : cartes de la page *Statut*) |
 | `api.add_status_provider(nom, fn)` | donnée calculée pour la page *Statut*, exposée en `ext.<nom>` aux fragments ; une erreur ne masque pas les autres cartes |
+| `api.add_background_task(nom, fn, secondes)` | tâche périodique exécutée dans un thread du portail (une erreur est journalisée, la tâche continue) |
 | `api.provide(nom, valeur)` | variable de template globale (ex. `ai_enabled`, lue par les boutons ✨ des pages Community ; `evidence_pack_enabled`, lue par la fenêtre *Preuves*) |
 | `api.login_required`, `api.admin_required`, `api.pro_required(fonction)` | les décorateurs du portail — `pro_required` répond 402 sans licence quand `LICENSE_ENFORCE=true` |
 | `api.config`, `api.app` | configuration du portail et application Flask |
@@ -62,7 +63,7 @@ Les URL des fonctions Pro sont stables (`/api/explain`, `/api/summary`,
 `/api/pcap-analysis/explain`, `/reports`, `/api/reports/generate`, `/compliance`, `/api/evidence/pack`) : les templates
 Community les appellent directement et n'ont pas à savoir qui les sert.
 
-## 4. Ce que fournit `ocellane_pro` (0.2.0)
+## 4. Ce que fournit `ocellane_pro` (0.3.0)
 
 | Fonction (`PRO_FEATURES`) | Module | Contenu |
 |---|---|---|
@@ -71,6 +72,7 @@ Community les appellent directement et n'ont pas à savoir qui les sert.
 | `compliance` | `compliance.py`, `templates/pro/compliance.html` | NIST CSF 2.0, ANSSI, ISO 27001 ; NIS2 reste dans `ocellane/referentials.py` (Community, utilisé par le rapport exécutif) |
 | `rbac` | `rbac.py`, `templates/pro/admin_users.html` | magasin de comptes nominatifs (`portal/data/users.json`, scrypt), rôles lecture / opérateur / administrateur, page *Comptes et rôles* |
 | `evidence` | `evidence_pack.py`, `templates/pro/evidence.html`, `evidence_summary.html` | dossier de preuves d'une alerte ou d'un incident : archive avec résumé PDF, journaux bruts, PCAP, empreintes SHA-256 signées par la sonde ; ticket avec le dossier en pièce jointe (`docs/dossier-preuves.md`) |
+| `inventory` | `inventory_pro.py`, `templates/pro/inventory_registry.html`, `inventory_report.html` | registre durable des équipements, alerte sur un équipement inconnu (portail, webhook), journal des changements, rapport d'inventaire imprimable ou PDF (`docs/registre-equipements.md`) |
 | `itsm` | `scripts/itsm-sync.py`, `n8n-servicenow.json`, `n8n-jira.json` | synchronisation des tickets vers ServiceNow / Jira, pièces jointes comprises (`docs/itsm-setup.md`) |
 
 Côté Community, ce qui est partagé par les deux éditions et reste dans `portal/` :

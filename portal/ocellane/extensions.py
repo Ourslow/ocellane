@@ -54,6 +54,7 @@ class ExtensionAPI:
         self.partials = {}            # slot → [template] (ex. "status" → carte LLMOps)
         self.status_providers = {}    # nom → callable() ; résultat exposé en `ext.<nom>` sur /status
         self.globals = {}             # variables de template fournies par l'extension
+        self.background_tasks = []    # (nom, callable, intervalle en secondes) — lancées par le portail
 
     # ── Déclaration ────────────────────────────────────────────────────────
     def describe(self, name, version, features=()):
@@ -76,6 +77,10 @@ class ExtensionAPI:
 
     def add_status_provider(self, name, fn):
         self.status_providers[name] = fn
+
+    def add_background_task(self, name, fn, interval_seconds):
+        """Tâche périodique, exécutée dans un thread du portail (app.start_background_tasks)."""
+        self.background_tasks.append((name, fn, max(10, int(interval_seconds))))
 
     def provide(self, name, value):
         """Variable de template (globale) — ex. ai_enabled."""

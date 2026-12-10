@@ -41,6 +41,7 @@ PRO_FEATURES = {
     "itsm": "Intégration ITSM (ServiceNow, Jira)",
     "rbac": "Comptes nominatifs et rôles",
     "evidence": "Dossier de preuves exporté (PDF, journaux, PCAP, empreintes)",
+    "inventory": "Registre des équipements, alerte sur un équipement inconnu, rapport d'inventaire",
     "support": "Support éditeur",
 }
 GRACE_DAYS = 30

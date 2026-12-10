@@ -2659,7 +2659,19 @@ def start_background_tasks():
         name="thresholds",
         daemon=True,
     ).start()
+    # Tâches périodiques déclarées par une extension (api.add_background_task)
+    for name, fn, interval in (nw_extensions.api().background_tasks if nw_extensions.api() else []):
+        threading.Thread(target=_run_periodically, args=(fn, interval), name=f"ext-{name}", daemon=True).start()
     return True
+
+
+def _run_periodically(fn, interval_seconds):
+    while True:
+        try:
+            fn()
+        except Exception:   # noqa: BLE001 — une tâche d'extension en erreur ne doit pas s'arrêter
+            app.logger.exception("tâche de fond d'extension en erreur")
+        _time_mod.sleep(interval_seconds)
 
 
 if __name__ == "__main__":

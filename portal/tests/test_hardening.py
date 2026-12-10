@@ -42,7 +42,8 @@ def test_background_tasks_start_once(app_module, monkeypatch):
     monkeypatch.setattr(app_module.threading, "Thread", FakeThread)
     assert app_module.start_background_tasks() is True
     assert app_module.start_background_tasks() is False
-    assert started == ["thresholds"]
+    # les seuils, puis les tâches périodiques déclarées par une extension (préfixe ext-)
+    assert started[0] == "thresholds" and all(n.startswith("ext-") for n in started[1:])
 
 
 def test_login_lock_ignores_forged_forwarded_for(client, app_module):
