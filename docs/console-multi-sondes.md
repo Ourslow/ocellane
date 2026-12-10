@@ -5,10 +5,6 @@ sondes Ocellane : santé, alertes, incidents, équipements inconnus, version, li
 puis renvoie vers le portail de la bonne sonde pour enquêter. Elle ne remplace pas ce portail et ne
 peut pas agir sur une sonde.
 
-> Livré : appairage, envoi et réception des résumés, page *Parc de sondes* regroupée par client,
-> fiche d'une sonde avec son historique. L'alerte « sonde muette » sur un webhook et le fichier
-> Compose d'une console seule viennent ensuite.
-
 ## Principe
 
 - Chaque sonde **pousse** son résumé vers la console, en HTTPS sortant, toutes les 5 minutes. Aucun
@@ -33,6 +29,7 @@ Dans le `.env`, puis redémarrer le portail :
 |---|---|---|
 | `FLEET_PUSH_SECONDS` | `300` | Intervalle d'envoi (60 au minimum). À régler à l'identique sur la console, qui en déduit le délai « muette » |
 | `FLEET_CA_FILE` | vide | Fichier de l'autorité de certification, quand la console a un certificat interne |
+| `FLEET_WEBHOOK_URL` | celui des seuils | Console : webhook prévenu quand une sonde devient muette, puis à son retour |
 
 ## Rattacher une sonde
 
@@ -43,6 +40,13 @@ Dans le `.env`, puis redémarrer le portail :
    un jeton qui lui est propre, rangé dans `portal/data/fleet.json` (droits 0600), et envoie
    aussitôt son premier résumé.
 3. La sonde apparaît « en ligne » dans la console.
+
+En ligne de commande, à la place de l'étape 2, avec le compte qui fait tourner le portail :
+
+```bash
+make fleet-join CONSOLE=https://console.exemple.fr CODE=XXXX-XXXX-XXXX
+make fleet-status
+```
 
 La console ne garde que l'empreinte du code et du jeton. « Nouveau code » (icône clé) sert quand le
 code a expiré ou que la sonde a été réinstallée : l'ancien jeton cesse d'être accepté. « Révoquer »
@@ -93,6 +97,38 @@ ni à son historique. `GET /api/fleet/<id>/history` rend la même chose en JSON.
 **Sur chaque sonde**, la page *Statut* affiche une ligne « Console » : console de rattachement et
 ancienneté de la dernière remontée, ou l'erreur du dernier envoi.
 
+## Sonde muette
+
+Chaque minute, la console compare l'heure de la dernière remontée de chaque sonde au délai « muette »
+(3 intervalles d'envoi). Quand une sonde le dépasse, la console l'écrit dans le *Journal du parc*,
+en bas de la page, et envoie un message sur le webhook (`FLEET_WEBHOOK_URL`, sinon celui des
+seuils), une seule fois par silence. Le retour de la sonde est signalé de la même façon, avec la
+durée du silence. Format du message : `{"text": "[Ocellane] Sonde muette : client / site (…)"}`.
+Une sonde en attente ou révoquée n'est jamais signalée. Une sonde dégradée ne déclenche pas de
+message : elle apparaît en tête du parc.
+
+## Installer une console seule
+
+Pour une console sur une machine à part, sans sonde, `pro/console/` fournit deux conteneurs : le
+portail en `FLEET_ROLE=console` et le proxy HTTPS, sans moteur de capture ni Elasticsearch.
+
+```bash
+cd pro/console
+cp console.env.example .env      # adresse publique, mot de passe, secret, licence, webhook
+docker compose -f docker-compose.console.yml up -d --build
+```
+
+- `OCELLANE_PUBLIC_URL` est l'adresse que les sondes appellent. Seul le port 443 doit leur être
+  ouvert (le port 80 sert à obtenir un certificat public).
+- `OCELLANE_TLS=internal` crée un certificat signé par une autorité locale. Récupérez-la et
+  donnez-la à chaque sonde (`FLEET_CA_FILE`) :
+  `docker exec ocellane-console-caddy cat /data/caddy/pki/authorities/local/root.crt > console-ca.crt`
+- Le parc, les résumés, les comptes et la licence sont dans le volume `console-data` : c'est lui
+  qu'il faut sauvegarder.
+- Une console seule ouvre directement sur le parc. Les autres pages du portail (flux, alertes…)
+  restent au menu mais sont vides, et la page *Statut* y montre des services absents : il n'y a pas
+  de sonde sur cette machine.
+
 ## Sécurité
 
 - La sonde n'accepte qu'une console en HTTPS et vérifie son certificat. Seule exception : une
@@ -118,6 +154,7 @@ sans être imposé. Chaque sonde rattachée a besoin de la fonction `fleet` dans
 |---|---|---|
 | `portal/data/fleet/registry.json` | console | Sondes, empreintes des jetons, dernier résumé de chacune |
 | `portal/data/fleet/summaries/<id>.jsonl` | console | Résumés reçus, gardés 30 jours |
+| `portal/data/fleet/events.jsonl` | console | Journal du parc : sondes muettes, retours |
 | `portal/data/fleet.json` | sonde | Adresse de la console, jeton, dernier envoi |
 
 `GET /api/fleet` (compte du portail) rend le parc en JSON.
@@ -127,4 +164,5 @@ sans être imposé. Chaque sonde rattachée a besoin de la fonction `fleet` dans
 - Pas de recherche dans les données de plusieurs sondes : la console ne les a pas.
 - Pas de connexion unique : on se connecte à chaque sonde avec son propre compte.
 - Les signatures les plus fréquentes sont calculées sur les 500 alertes les plus récentes.
-- Non vérifié à ce jour sur deux machines de réseaux différents ni avec un certificat interne.
+- Vérifié avec une console en conteneurs et son certificat interne, sonde et console sur la même
+  machine. Pas encore sur deux machines de réseaux différents.
