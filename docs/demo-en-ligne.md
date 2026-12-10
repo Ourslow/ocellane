@@ -2,6 +2,8 @@
 
 Une instance du portail que n'importe qui peut ouvrir sans compte, pour voir Ocellane avant de l'installer. Elle ne contient **que des données fictives**, produites par les simulateurs du dépôt.
 
+**Pour un simple coup d'œil : la [démo en ligne](https://ourslow.github.io/ocellane/demo/).** C'est une copie figée de cette démonstration (voir [plus bas](#la-copie-figée-en-ligne)). Pour tout essayer, lancez-la sur votre poste.
+
 ## Ce qu'elle contient
 
 Trois conteneurs (`scripts/demo/docker-compose.demo.yml`) :
@@ -50,6 +52,25 @@ Il faut Docker, 3 Go de mémoire libres et 2 Go de disque. Par défaut, la démo
 4. Mettez l'image à jour à chaque version : `git pull`, puis la même commande.
 
 Réglages possibles (variables d'environnement) : `DEMO_BIND` (adresse d'écoute, `127.0.0.1` par défaut), `DEMO_REFRESH_HOURS` (6), `DEMO_KEEP_DAYS` (8).
+
+## La copie figée en ligne
+
+La [démo en ligne](https://ourslow.github.io/ocellane/demo/) n'est pas un serveur : c'est une copie des pages du portail, prise sur cette démonstration et publiée avec le site. Aucune machine à maintenir, rien à attaquer.
+
+- **Ce qui marche** : toutes les pages du menu, la fenêtre « Preuves » des alertes, les fiches des adresses les plus vues, les périodes 6 h, 24 h et 7 j, le thème et la langue.
+- **Ce qui est figé** : les autres périodes, le filtre par hostgroup, les analyses à la demande, les fiches des adresses peu vues. Un message le signale. Une mention en bas de page donne la date de la copie.
+- **Fraîcheur** : la copie est refaite à chaque publication du site et chaque nuit (workflow `pages`), avec des données fictives recalculées.
+
+Pour produire la même copie ailleurs (il faut Node.js et Playwright) :
+
+```bash
+make demo-up                                     # la démonstration tourne sur http://127.0.0.1:5050
+npm install playwright && npx playwright install chromium
+node scripts/demo/snapshot.js build http://127.0.0.1:5050 sortie/ /demo/    # /demo/ : chemin où elle sera servie
+node scripts/demo/snapshot.js check sortie/ /demo/                          # ouvre chaque page, échoue au moindre fichier manquant
+```
+
+Le dossier `sortie/` se dépose tel quel sur n'importe quel hébergement de fichiers statiques.
 
 ## Limites
 

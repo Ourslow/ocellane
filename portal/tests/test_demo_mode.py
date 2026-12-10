@@ -70,3 +70,21 @@ def test_script_route_busy_and_error_release_lock(demo, monkeypatch):
     monkeypatch.setitem(appmod.app.config, "PROPAGATE_EXCEPTIONS", False)
     assert demo.get("/api/ioc-scores").status_code == 500
     assert not appmod._DEMO_RUNNING.locked()
+
+
+def test_seed_once_stops_after_first_fill(monkeypatch):
+    """seed.py --once : première alimentation puis fin (copie figée), sans boucle de rafraîchissement."""
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[2] / "scripts" / "demo" / "seed.py"
+    spec = importlib.util.spec_from_file_location("demo_seed", path)
+    seed = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(seed)
+    calls = []
+    monkeypatch.setattr(seed, "wait_for_es", lambda: calls.append("wait"))
+    monkeypatch.setattr(seed, "indices", lambda pattern="*": [])
+    monkeypatch.setattr(seed, "baseline", lambda: calls.append("baseline"))
+    monkeypatch.setattr(seed, "events", lambda hours: calls.append(("events", hours)))
+    monkeypatch.setattr(seed.time, "sleep", lambda s: (_ for _ in ()).throw(AssertionError("boucle")))
+    seed.main(["--once"])
+    assert calls == ["wait", "baseline", ("events", 24)]

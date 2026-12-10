@@ -7,6 +7,9 @@ arkime/raw/*
 portal/data/
 reports/*.pdf
 reports/index.json
+# Copie figée de la démonstration, construite par le workflow pages
+site/demo/
+
 # Dossiers de preuves exportés (édition Pro)
 evidence/
 

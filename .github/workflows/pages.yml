@@ -1,11 +1,22 @@
 # Site produit (site/) publié sur GitHub Pages : https://ourslow.github.io/ocellane/
 # Source Pages = « GitHub Actions » (activée automatiquement par configure-pages si nécessaire).
+#
+# Avec le site, sous /demo/ : une copie figée de la démonstration en lecture seule
+# (docs/demo-en-ligne.md), faite de données fictives. Elle est reconstruite à chaque publication
+# et chaque nuit, pour que ses dates restent récentes. Rien n'est stocké dans le dépôt.
 name: pages
 
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths:
+      - "site/**"
+      - "portal/**"
+      - "scripts/demo/**"
+      - "simulate-traffic.py"
+      - ".github/workflows/pages.yml"
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -19,15 +30,45 @@ concurrency:
 
 jobs:
   deploy:
+    # Seul le dépôt public publie le site.
+    if: github.repository == 'Ourslow/ocellane'
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+      - id: pages
+        uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Démarrer la démonstration (données fictives)
+        run: |
+          export DEMO_SECRET_KEY="$(openssl rand -hex 32)"
+          compose="docker compose -f scripts/demo/docker-compose.demo.yml"
+          $compose up -d --build elasticsearch portal
+          $compose run --rm --no-deps seed python3 /opt/ocellane/scripts/demo/seed.py --once
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:5050/ >/dev/null && break; sleep 2; done
+          curl -fsS -o /dev/null http://127.0.0.1:5050/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Copie figée de la démonstration (site/demo)
+        env:
+          SNAPSHOT_DOC_URL: ${{ github.server_url }}/${{ github.repository }}/blob/main/docs/demo-en-ligne.md
+          DEMO_PATH: ${{ steps.pages.outputs.base_path }}/demo/
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
+          "$NODE_PATH/.bin/playwright" install --with-deps chromium
+          node scripts/demo/snapshot.js build http://127.0.0.1:5050 site/demo "$DEMO_PATH"
+          node scripts/demo/snapshot.js check site/demo "$DEMO_PATH"
+      - name: Journaux de la démonstration (en cas d'échec)
+        if: failure()
+        run: docker compose -f scripts/demo/docker-compose.demo.yml logs --tail 80 portal || true
+        env:
+          DEMO_SECRET_KEY: unused
       - name: Vérifier le HTML (liens et images locaux)
         run: |
           cd site

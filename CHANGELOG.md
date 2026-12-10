@@ -9,7 +9,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions : [S
 - **Dossier de preuves (édition Pro).** L'édition Pro exporte les preuves d'une alerte ou d'un incident en une archive signée par la sonde (résumé PDF, journaux bruts, PCAP, empreintes SHA-256), à transmettre ou à joindre à un ticket ServiceNow ou Jira. Voir [docs/dossier-preuves.md](docs/dossier-preuves.md). Rien ne change en Community.
 - **Preuves d'une alerte.** Chaque alerte de la page *Alertes IDS*, Snort compris, ouvre ses preuves : flux Zeek et journaux de la même connexion (DNS, HTTP, TLS, fichiers, notices), alertes des autres moteurs, activité de la paire d'hôtes sur ± 5 min, sessions et PCAP capturés si l'option `arkime` est active. Aussi depuis la page *Incidents*, qui propose en plus les sessions et le PCAP de tout l'incident. Aussi par API : `/api/evidence`. Voir [Vérifier une alerte](docs/alerts.md#vérifier-une-alerte).
 - **Démonstration en lecture seule.** `make demo-up` lance sur votre poste le portail avec des données fictives, sans compte et sans rien capturer : mode `OCELLANE_DEMO=true`, lecture seule, bandeau « données fictives ». Voir [docs/demo-en-ligne.md](docs/demo-en-ligne.md). Les alertes simulées ont maintenant leur flux et leurs journaux, pour que leurs preuves soient remplies.
+- **Démo en ligne.** Une copie figée de la démonstration est publiée avec le site : [ourslow.github.io/ocellane/demo](https://ourslow.github.io/ocellane/demo/). Toutes les pages, des données fictives, rien à installer ; elle est refaite chaque nuit. `scripts/demo/snapshot.js` produit la même copie pour un autre hébergement. Voir [docs/demo-en-ligne.md](docs/demo-en-ligne.md#la-copie-figée-en-ligne).
 - **Inventaire des équipements.** Nouvelle page *Équipements* : chaque adresse interne vue dans le trafic, sans agent ni scan, avec premier et dernier vu, volume, services rendus, nom et MAC annoncés en DHCP, logiciels identifiés, et un score par hôte sur 100 qui explique ses raisons (alertes, beacons, services à risque exposés, logiciels obsolètes). Export CSV.
+
+### Corrigé
+- La page *Analyse PCAP* ne se chargeait pas quand l'assistant IA n'était pas activé.
 
 ## 2.2.0 — première publication publique
 

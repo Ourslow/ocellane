@@ -333,9 +333,12 @@
       });
   }
 
-  detailAiBtn.addEventListener('click', function () {
-    if (currentConv) askAi(currentConv);
-  });
+  // Le bouton n'existe que si l'assistant IA est activé.
+  if (detailAiBtn) {
+    detailAiBtn.addEventListener('click', function () {
+      if (currentConv) askAi(currentConv);
+    });
+  }
 
   function load(forceRefresh) {
     loading.style.display = '';

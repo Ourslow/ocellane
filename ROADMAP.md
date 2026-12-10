@@ -31,7 +31,7 @@ Chaque alerte et chaque incident ouvrent tout ce qui permet de la vérifier, san
 
 ### 3. Voir avant d'installer
 
-État : la démonstration en lecture seule se lance en une commande (`make demo-up`, [docs/demo-en-ligne.md](docs/demo-en-ligne.md)) et le script de la vidéo est écrit ([docs/video-2-minutes.md](docs/video-2-minutes.md)). Restent l'hébergement public et le tournage.
+État : la démonstration en lecture seule se lance en une commande (`make demo-up`, [docs/demo-en-ligne.md](docs/demo-en-ligne.md)), une copie figée de cette démonstration est [en ligne](https://ourslow.github.io/ocellane/demo/), et le script de la vidéo est écrit ([docs/video-2-minutes.md](docs/video-2-minutes.md)). Reste le tournage.
 
 | Community | Pro |
 |---|---|

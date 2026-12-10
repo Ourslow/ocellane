@@ -6,6 +6,8 @@ Au démarrage : 7 jours de trafic sain, 24 h de NetFlow, 24 h d'alertes et de sc
 d'attaque. Ensuite, toutes les DEMO_REFRESH_HOURS heures : le trafic sain est recalculé
 par rapport à maintenant, une tranche d'alertes est ajoutée et les index de plus de
 DEMO_KEEP_DAYS jours sont supprimés, pour que la démo reste à jour sans grossir.
+
+Avec --once : la première alimentation seulement, puis fin (copie figée, scripts/demo/snapshot.js).
 """
 import json
 import os
@@ -92,13 +94,16 @@ def purge():
         print("supprimé :", name, flush=True)
 
 
-def main():
+def main(argv=None):
+    once = "--once" in (sys.argv[1:] if argv is None else argv)
     wait_for_es()
     if indices("zeek-*"):
         print("données déjà présentes : pas de nouvelle initialisation", flush=True)
     else:
         baseline()
         events(24)
+    if once:
+        return
     while True:
         time.sleep(REFRESH_HOURS * 3600)
         baseline()

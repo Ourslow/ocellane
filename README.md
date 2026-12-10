@@ -49,7 +49,7 @@ Tout tourne sur votre machine. Aucune donnée ne sort.
 
 Les premiers flux arrivent en quelques minutes. `make health` vérifie que tout tourne. Pas de trafic sous la main ? `make demo-data` remplit le portail avec des données de démonstration.
 
-**Juste voir ?** `make demo-up` lance une [démonstration](docs/demo-en-ligne.md) en lecture seule sur votre poste, avec des données fictives et sans rien capturer.
+**Juste voir ?** Ouvrez la [démo en ligne](https://ourslow.github.io/ocellane/demo/) : une copie du portail, avec des données fictives, sans rien installer. Pour la démonstration complète sur votre poste : `make demo-up` ([détails](docs/demo-en-ligne.md)).
 
 ## Éditions
 
@@ -98,7 +98,7 @@ Toute la partie technique est dans `docs/` :
 | Choisir un déploiement (une VM, deux VM, léger ou complet) | [Déploiement](docs/deployment-guide.md) · [Profils](docs/profils.md) |
 | Savoir ce qui est détecté | [Alertes et détection](docs/alerts.md) |
 | Brancher un assistant IA en lecture seule | [Serveur MCP](docs/mcp.md) |
-| Suivre une démonstration | [Parcours de démo](docs/demo-parcours.md) · [Démonstration en lecture seule](docs/demo-en-ligne.md) |
+| Suivre une démonstration | [Démo en ligne](https://ourslow.github.io/ocellane/demo/) · [Parcours de démo](docs/demo-parcours.md) · [Démonstration en lecture seule](docs/demo-en-ligne.md) |
 | Savoir ce qui arrive | [Feuille de route](ROADMAP.md) |
 
 Sous le capot : Zeek, Snort 3, Suricata 7, Elasticsearch, Grafana, Arkime, ntopng et NetBox, orchestrés par Docker Compose.
