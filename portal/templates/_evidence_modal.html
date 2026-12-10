@@ -1,5 +1,9 @@
 {# Fenêtre « Preuves » partagée par les pages Alertes IDS et Incidents : un bouton .evidence-btn
-   avec data-cid, data-src, data-dst, data-at ouvre les preuves (/api/evidence). #}
+   avec data-cid, data-src, data-dst, data-at ouvre les preuves (/api/evidence).
+   Si une extension fournit `evidence_pack_enabled` (édition Pro), la fenêtre propose aussi
+   d'exporter le dossier de preuves, et un bouton .evidence-pack-btn (data-pack = JSON) fait de
+   même pour un incident entier. #}
+{% set evidence_pack = evidence_pack_enabled and current_user.is_authenticated and current_user.role != 'viewer' %}
 <div class="modal fade" id="evidenceModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
@@ -10,10 +14,21 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body" id="evidence-modal-body"></div>
+      {% if evidence_pack %}
+      <div class="px-3 pb-2 small" id="evidence-pack-status"></div>
+      {% endif %}
       <div class="modal-footer">
         <span class="text-muted small me-auto">
           <i class="bi bi-diagram-2 me-1"></i>Zeek, Suricata, Snort et capture, croisés par Community ID et par paire d'hôtes
         </span>
+        {% if evidence_pack %}
+        <div class="form-check form-check-inline small mb-0">
+          <input class="form-check-input" type="checkbox" id="evidence-pack-ticket">
+          <label class="form-check-label" for="evidence-pack-ticket">Créer un ticket</label>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" id="evidence-pack-modal-btn">
+          <i class="bi bi-file-earmark-zip me-1"></i>Exporter le dossier</button>
+        {% endif %}
         <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>
       </div>
     </div>
@@ -173,6 +188,57 @@ function renderEvidence(data) {
   return html;
 }
 
+{% if evidence_pack %}
+// Dossier de preuves (extension) : POST /api/evidence/pack, puis lien de téléchargement.
+let _packItem = null;
+const packStatus = document.getElementById('evidence-pack-status');
+
+function exportPack(payload, btn, statusEl) {
+  const label = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Préparation…';
+  statusEl.innerHTML = '';
+  fetch('/api/evidence/pack', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload),
+  })
+    .then(r => r.json().then(d => ({ok: r.ok, d})))
+    .then(({ok, d}) => {
+      if (!ok) throw new Error(d.error || 'Export impossible');
+      statusEl.innerHTML = `
+        <div class="alert alert-success small mb-0 py-2">
+          <i class="bi bi-check-circle me-1"></i>Dossier prêt :
+          <a href="${esc(d.download)}">${esc(d.filename)}</a>
+          <span class="text-muted">(${fmtBytes(d.size_bytes)}, ${d.pcap === 'jointe' ? 'capture jointe' : 'sans capture : ' + esc(d.pcap)})</span>
+          ${d.ticket ? `<div>Ticket ${esc(d.ticket)} créé avec le dossier en pièce jointe.</div>` : ''}
+          <div class="fw-mono text-muted" style="font-size:.7rem">SHA-256 ${esc(d.sha256)}</div>
+        </div>`;
+    })
+    .catch(err => {
+      statusEl.innerHTML = `<div class="alert alert-danger small mb-0 py-2">
+        <i class="bi bi-x-circle-fill me-1"></i>${esc(err.message || 'Export impossible')}</div>`;
+    })
+    .finally(() => { btn.disabled = false; btn.innerHTML = label; });
+}
+
+document.getElementById('evidence-pack-modal-btn').addEventListener('click', (e) => {
+  if (!_packItem) return;
+  exportPack({items: [_packItem], ticket: document.getElementById('evidence-pack-ticket').checked},
+             e.currentTarget, packStatus);
+});
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.evidence-pack-btn');
+  if (!btn) return;
+  e.stopPropagation();
+  let payload;
+  try { payload = JSON.parse(btn.dataset.pack); } catch (_) { return; }
+  const box = document.getElementById(btn.dataset.status);
+  const ticket = box && box.parentElement.querySelector('.evidence-pack-ticket');
+  payload.ticket = !!(ticket && ticket.checked);
+  exportPack(payload, btn, box);
+});
+{% endif %}
+
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('.evidence-btn');
   if (!btn) return;
@@ -181,6 +247,10 @@ document.addEventListener('click', (e) => {
   for (const [k, attr] of [['cid', 'cid'], ['src', 'src'], ['dst', 'dst'], ['ts', 'at']]) {
     if (btn.dataset[attr]) params.set(k, btn.dataset[attr]);
   }
+{% if evidence_pack %}
+  _packItem = Object.fromEntries(params.entries());
+  packStatus.innerHTML = '';
+{% endif %}
 
   evidenceBody.innerHTML = `
     <div class="text-center py-3">

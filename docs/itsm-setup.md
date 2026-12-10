@@ -184,6 +184,24 @@ python3 /opt/ocellane-pro/scripts/itsm-sync.py \
 
 ---
 
+## Pièces jointes : dossier de preuves
+
+Un ticket créé depuis le portail avec **Créer un ticket** (voir [dossier-preuves.md](dossier-preuves.md))
+porte un champ `attachment`. Après la création du ticket, la synchronisation envoie l'archive :
+
+| Backend | Appel | Droit nécessaire |
+|---|---|---|
+| ServiceNow | `POST /api/now/attachment/file?table_name=incident&table_sys_id=…` | rôle `itil` (écriture sur l'incident) |
+| JIRA | `POST /rest/api/3/issue/<clé>/attachments` (en-tête `X-Atlassian-Token: no-check`) | permission *Create attachments* sur le projet |
+
+Seuls les fichiers du dossier `evidence/` sont envoyés, et seulement si leur empreinte SHA-256 est
+celle du ticket (`attachment_sha256`). Le ticket reçoit `attachment_sent` une fois l'archive
+envoyée ; en cas d'échec, l'envoi est retenté au passage suivant sans recréer le ticket. Les
+plafonds de taille sont ceux de l'ITSM (pièces jointes ServiceNow : `com.glide.attachment.max_size` ;
+Jira Cloud : réglage *Attachment size* de l'administration).
+
+---
+
 ## Note sécurité
 
 - Les credentials (`SNOW_PASSWORD`, `JIRA_TOKEN`) ne sont **jamais loggés en clair**

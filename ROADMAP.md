@@ -22,11 +22,11 @@ Aujourd'hui, il faut une machine Ubuntu, `git` et une trentaine de minutes. Dema
 
 Chaque alerte et chaque incident ouvrent tout ce qui permet de la vérifier, sans recopier d'adresse ni de date.
 
-État : fait en Community, sur les pages Alertes IDS et Incidents (voir [Vérifier une alerte](docs/alerts.md#vérifier-une-alerte)). Reste le dossier de preuves de la Pro.
+État : fait. En Community, sur les pages Alertes IDS et Incidents (voir [Vérifier une alerte](docs/alerts.md#vérifier-une-alerte)). En Pro, le dossier de preuves exporté et joint au ticket (voir [Dossier de preuves](docs/dossier-preuves.md)).
 
 | Community | Pro |
 |---|---|
-| Sur la fiche d'une alerte : les connexions et journaux Zeek liés (Community ID), les autres moteurs qui ont vu la même session, les flux de la même paire d'hôtes. | Dossier de preuves exporté en un fichier (résumé PDF, journaux, PCAP et empreintes) et joint au ticket ITSM. |
+| Sur la fiche d'une alerte : les connexions et journaux Zeek liés (Community ID), les autres moteurs qui ont vu la même session, les flux de la même paire d'hôtes. | Dossier de preuves exporté en un fichier (résumé PDF, journaux, PCAP et empreintes signées par la sonde) et joint au ticket ITSM. |
 | Les paquets capturés sur une fenêtre de ± 5 minutes autour de l'alerte, téléchargeables en PCAP. | |
 
 ### 3. Voir avant d'installer

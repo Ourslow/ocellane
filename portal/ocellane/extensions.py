@@ -170,7 +170,7 @@ def load(app, *, login_required, admin_required, pro_required, config, enabled=N
 
     @app.context_processor
     def _inject_extension():
-        return {"ai_enabled": False, **api_obj.globals,
+        return {"ai_enabled": False, "evidence_pack_enabled": False, **api_obj.globals,
                 "ext_nav": api_obj.nav, "ext_commands": api_obj.commands,
                 "ext_partials": api_obj.partials, "pro_ext": dict(STATE)}
 

@@ -142,6 +142,26 @@
                 {{ inc.end[:19]   | replace('T',' ') }}
               </div>
 
+              {% if evidence_pack_enabled and current_user.role != 'viewer' %}
+              {# Dossier de preuves de l'incident (extension) : les 10 premières alertes en détail,
+                 journaux bruts et capture sur toute la fenêtre. #}
+              <div class="mb-3">
+                <button type="button" class="btn btn-sm btn-outline-secondary evidence-pack-btn"
+                        data-status="inc-pack-{{ loop.index }}"
+                        data-pack="{{ {'incident': {'src_ips': inc.src_ips, 'dest_ips': inc.dest_ips,
+                                                    'start': inc.start, 'end': inc.end, 'count': inc.count},
+                                       'priority': 'critical' if inc.critical else 'high',
+                                       'items': inc.pack_items} | tojson | forceescape }}">
+                  <i class="bi bi-file-earmark-zip me-1"></i>Exporter le dossier de preuves
+                </button>
+                <span class="form-check form-check-inline small ms-2 mb-0">
+                  <input class="form-check-input evidence-pack-ticket" type="checkbox" id="inc-pack-ticket-{{ loop.index }}">
+                  <label class="form-check-label" for="inc-pack-ticket-{{ loop.index }}">Créer un ticket</label>
+                </span>
+                <div class="small mt-2" id="inc-pack-{{ loop.index }}"></div>
+              </div>
+              {% endif %}
+
               {% if inc.kill_chain %}
               <div class="mb-3">
                 <div class="small text-muted mb-2">

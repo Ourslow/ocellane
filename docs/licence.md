@@ -21,7 +21,7 @@ NW1.<kid>.<charge utile base64url>.<signature base64url>
 3. Bridage : `LICENSE_ENFORCE=false` par défaut. Tant que ce réglage est faux, la licence est seulement affichée (page Licence, page Statut) et aucune fonction n'est bloquée. Avec `LICENSE_ENFORCE=true`, les fonctions Pro hors licence répondent 402 (page ou JSON) avec un message explicite.
 4. `make license-status` affiche l'état en une ligne.
 
-Fonctions et clés : `ia`, `reports`, `compliance`, `itsm`, `rbac`, `support`. Une licence sans `features` couvre tout.
+Fonctions et clés : `ia`, `reports`, `compliance`, `itsm`, `rbac`, `evidence`, `support`. Une licence sans `features` couvre tout.
 
 Le code de ces fonctions est un paquet séparé (`ocellane_pro`, dépôt privé `ocellane-pro`, chargé par le portail s'il est présent) : découpage, contrat d'extension et déploiement dans [`edition-pro.md`](edition-pro.md).
 

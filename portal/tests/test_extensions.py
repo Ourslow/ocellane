@@ -183,7 +183,7 @@ def test_portal_runs_as_community(app_module):
 
 
 def test_pro_routes_and_menu_absent(logged_in):
-    for path in ("/compliance", "/reports", "/admin/users"):
+    for path in ("/compliance", "/reports", "/admin/users", "/evidence"):
         assert logged_in.get(path).status_code == 404, path
     assert logged_in.post("/api/explain", json={"signature": "ET TEST"}).status_code == 404
     html = logged_in.get("/hostgroups").get_data(as_text=True)

@@ -7,6 +7,8 @@ arkime/raw/*
 portal/data/
 reports/*.pdf
 reports/index.json
+# Dossiers de preuves exportés (édition Pro)
+evidence/
 
 # Caches régénérés par le portail — pas du code, se recrée automatiquement
 # (pcap-tcp-analysis.py écrase pcap-analysis.json à chaque run ; l'API

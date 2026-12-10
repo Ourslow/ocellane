@@ -47,6 +47,9 @@ l'heure. Le détail d'un incident propose aussi ses sessions et son PCAP, des so
 destinations de l'incident, de 5 minutes avant la première alerte à 5 minutes après la dernière.
 Même chose par API : `GET /api/evidence?cid=…` ou `?src=…&dst=…&ts=…`.
 
+L'édition Pro exporte ces preuves en un fichier signé, à transmettre ou à joindre à un ticket :
+voir [Dossier de preuves](dossier-preuves.md).
+
 ## Tester les alertes
 
 ### 1. Scan de ports (nmap)

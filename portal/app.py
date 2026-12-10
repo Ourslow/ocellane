@@ -1623,6 +1623,10 @@ def incidents():
     for inc in inc_list:
         links = nw_evidence.incident_pcap_links(inc["src_ips"], inc["dest_ips"], inc["start"], inc["end"])
         inc["pcap"] = {k: browser_url(v) for k, v in links.items()} if links else None
+        # Références des alertes pour l'export du dossier de preuves (extension, bouton masqué sinon)
+        inc["pack_items"] = [{"cid": a.get("community_id") or "", "src": a.get("src_ip") or "",
+                              "dst": a.get("dest_ip") or "", "ts": a.get("timestamp") or ""}
+                             for a in inc["alerts"][:10]]
     return render_template("incidents.html", incidents=inc_list, error=error)
 
 

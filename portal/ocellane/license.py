@@ -40,6 +40,7 @@ PRO_FEATURES = {
     "compliance": "Conformité NIS2 / NIST / ANSSI / ISO 27001",
     "itsm": "Intégration ITSM (ServiceNow, Jira)",
     "rbac": "Comptes nominatifs et rôles",
+    "evidence": "Dossier de preuves exporté (PDF, journaux, PCAP, empreintes)",
     "support": "Support éditeur",
 }
 GRACE_DAYS = 30
