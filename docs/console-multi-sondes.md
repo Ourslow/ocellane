@@ -5,9 +5,9 @@ sondes Ocellane : santé, alertes, incidents, équipements inconnus, version, li
 puis renvoie vers le portail de la bonne sonde pour enquêter. Elle ne remplace pas ce portail et ne
 peut pas agir sur une sonde.
 
-> Première étape livrée : appairage, envoi et réception des résumés, page *Parc de sondes*. Le
-> regroupement par client, la fiche d'une sonde avec son historique, l'alerte « sonde muette » et le
-> fichier Compose d'une console seule viennent ensuite.
+> Livré : appairage, envoi et réception des résumés, page *Parc de sondes* regroupée par client,
+> fiche d'une sonde avec son historique. L'alerte « sonde muette » sur un webhook et le fichier
+> Compose d'une console seule viennent ensuite.
 
 ## Principe
 
@@ -73,7 +73,25 @@ La console ne conserve que ces champs : tout autre champ reçu est ignoré.
 | en attente | Déclarée, pas encore de résumé reçu |
 | révoquée | Jeton retiré depuis la console |
 
-Le tableau place en premier ce qui demande une action : muettes, dégradées, puis alertes critiques.
+## Écrans
+
+**Parc** (`/fleet`). Quatre compteurs en tête, puis les sondes regroupées par client. Chaque client
+a sa ligne de totaux : sondes en ligne, sondes à traiter, alertes critiques, incidents ouverts,
+équipements inconnus. Les clients qui demandent une action viennent en premier, et dans chaque
+client les sondes muettes, puis dégradées, puis celles qui ont des alertes critiques. Trois filtres :
+client, état (« À traiter » réunit muettes et dégradées) et texte libre. Les compteurs d'une sonde
+muette ne sont plus additionnés aux totaux : ils datent.
+
+**Fiche d'une sonde** (`/fleet/<id>`, en cliquant sur le site). État, compteurs de la dernière
+remontée, puis trois courbes sur 7 jours : alertes par sévérité, incidents ouverts et équipements
+inconnus, volume de trafic. Un point par heure (le dernier résumé reçu dans l'heure) ; chaque
+valeur porte sur les 24 heures qui précèdent. La fiche donne aussi le détail des contrôles de santé,
+les signatures les plus fréquentes, la version et la licence de la sonde. Un administrateur y
+renomme la sonde, la change de client ou corrige l'adresse de son portail, sans toucher à son jeton
+ni à son historique. `GET /api/fleet/<id>/history` rend la même chose en JSON.
+
+**Sur chaque sonde**, la page *Statut* affiche une ligne « Console » : console de rattachement et
+ancienneté de la dernière remontée, ou l'erreur du dernier envoi.
 
 ## Sécurité
 
