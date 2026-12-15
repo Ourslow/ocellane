@@ -330,6 +330,8 @@ groups:
         execErrState: Error
         for: 0s
         labels:
+          mitre_tactic: "Discovery"
+          mitre_technique: "T1046"
           severity: warning
           team: ocellane
           engine: zeek
@@ -383,6 +385,8 @@ groups:
         execErrState: Error
         for: 0s
         labels:
+          mitre_tactic: "Command and Control"
+          mitre_technique: "T1568.002"
           severity: warning
           team: ocellane
           engine: zeek
@@ -435,6 +439,8 @@ groups:
         execErrState: Error
         for: 0s
         labels:
+          mitre_tactic: "Lateral Movement"
+          mitre_technique: "T1021"
           severity: critical
           team: ocellane
           engine: zeek

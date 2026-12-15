@@ -209,10 +209,12 @@
             </td>
             <td>
               {% if a.mitre_tactic %}
-                <span class="badge mitre-badge" title="{{ a.mitre_tech or '' }}">
-                  {{ a.mitre_tactic }}
+                <a href="{{ url_for('attack_matrix') }}#{{ a.mitre_tactic_id or '' }}"
+                   class="badge mitre-badge text-decoration-none{% if a.mitre_source == 'déduit' %} mitre-inferred{% endif %}"
+                   title="{{ a.mitre_tech_name or a.mitre_tech or '' }}{% if a.mitre_source %} (rattachement : {{ a.mitre_source }}){% endif %}">
+                  {% if a.mitre_source == 'déduit' %}≈ {% endif %}{{ a.mitre_tactic }}
                   {% if a.mitre_tech %}<span class="mitre-tech"> · {{ a.mitre_tech }}</span>{% endif %}
-                </span>
+                </a>
               {% else %}
                 <span class="text-muted small">—</span>
               {% endif %}
@@ -268,7 +270,7 @@
   </div>
   <div class="card-body d-flex flex-wrap gap-2">
     {% for tactic, count in stats.mitre %}
-    <a href="{{ url_for('alerts', q=tactic) }}"
+    <a href="{{ url_for('attack_matrix') }}"
        class="badge mitre-badge text-decoration-none"
        style="font-size:.8rem;padding:.4rem .7rem">
       {{ tactic }}
@@ -305,6 +307,7 @@
 {% block scripts %}
 <script nonce="{{ csp_nonce }}">
 /* ---- Auto-refresh alertes toutes les 30s ---- */
+const ATTACK_PAGE = {{ url_for("attack_matrix") | tojson }};
 const engine    = {{ engine | tojson }};
 const severity  = {{ severity | tojson }};
 const search    = {{ search | tojson }};
@@ -354,7 +357,10 @@ function fmtTs(ts) {
 function mitreBadge(a) {
   if (!a.mitre_tactic) return '<span class="text-muted small">—</span>';
   const tech = a.mitre_tech ? ` · <span class="mitre-tech">${esc(a.mitre_tech)}</span>` : '';
-  return `<span class="badge mitre-badge" title="${esc(a.mitre_tech||'')}">${esc(a.mitre_tactic)}${tech}</span>`;
+  const inferred = a.mitre_source === 'déduit';
+  const title = (a.mitre_tech_name || a.mitre_tech || '') + (a.mitre_source ? ` (rattachement : ${a.mitre_source})` : '');
+  return `<a href="${ATTACK_PAGE}#${esc(a.mitre_tactic_id||'')}" class="badge mitre-badge text-decoration-none${inferred ? ' mitre-inferred' : ''}"`
+       + ` title="${esc(title)}">${inferred ? '≈ ' : ''}${esc(a.mitre_tactic)}${tech}</a>`;
 }
 
 function renderAlertRow(a) {

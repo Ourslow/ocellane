@@ -14,8 +14,10 @@ Structure normalisée :
     "signature":   str,
     "category":    str,
     "severity":    int  (1=critique, 2=moyen, 3=faible),
-    "mitre_tactic": str | None,
-    "mitre_tech":   str | None,
+    "sid":         int | None,
+    "mitre_tactic": str | None   (nom anglais ATT&CK : « Lateral Movement »),
+    "mitre_tech":   str | None   (« T1021.002 »),
+    "mitre_tactic_id", "mitre_tech_name", "mitre_source" : voir ocellane.attack.enrich
   }
 """
 
@@ -32,6 +34,7 @@ import requests
 from requests.adapters import HTTPAdapter
 
 import config
+from ocellane import attack
 
 _TIMEOUT = 5
 
@@ -129,7 +132,19 @@ def _first(v):
     return v or None
 
 
+def _sid(v):
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
 def _normalize(hit):
+    """Alerte au format commun, rattachée à MITRE ATT&CK (ocellane.attack.enrich)."""
+    return attack.enrich(_normalize_raw(hit))
+
+
+def _normalize_raw(hit):
     src    = hit["_source"]
     index  = hit.get("_index", "")
     engine = "suricata" if "suricata" in index else "snort"
@@ -148,6 +163,7 @@ def _normalize(hit):
             "signature":    alert.get("signature", "—"),
             "category":     alert.get("category",  "—"),
             "severity":     int(alert.get("severity", 3)),
+            "sid":          _sid(alert.get("signature_id")),
             "mitre_tactic": tactic,
             "mitre_tech":   tech,
             "community_id": src.get("community_id"),
@@ -161,6 +177,7 @@ def _normalize(hit):
             "signature":    src.get("msg",   "—"),
             "category":     src.get("class", "—"),
             "severity":     int(src.get("priority", 3)),
+            "sid":          _sid(src.get("sid")) or _sid((str(src.get("rule") or "").split(":") + [""])[1]),
             "mitre_tactic": None,
             "mitre_tech":   None,
             "community_id": None,
@@ -239,7 +256,7 @@ def get_recent_alerts(size=100, engine=None, severity=None, search=None, days=7,
         "_source": [
             "@timestamp", "timestamp",
             "src_ip", "dest_ip", "src_addr", "dst_addr",
-            "alert", "msg", "class", "priority", "sid",
+            "alert", "msg", "class", "priority", "sid", "rule",
             "event_type", "community_id",
         ],
     }
@@ -334,7 +351,7 @@ def get_alerts_by_community_id(community_id):
         },
         "_source": [
             "@timestamp", "src_ip", "dest_ip",
-            "alert", "msg", "class", "priority",
+            "alert", "msg", "class", "priority", "sid", "rule",
             "event_type", "community_id",
         ],
     }
@@ -684,7 +701,7 @@ def get_alert_stats(days=7, hours=24):
             "by_mitre": {
                 "terms": {
                     "field": "alert.metadata.mitre_tactic_name.keyword",
-                    "size": 5,
+                    "size": 10,
                 }
             },
         },
@@ -703,9 +720,13 @@ def get_alert_stats(days=7, hours=24):
         sev = {b["key"]: b["doc_count"]
                for b in aggs.get("by_severity", {}).get("buckets", [])}
 
-        # Top MITRE tactics
-        mitre = [(b["key"], b["doc_count"])
-                 for b in aggs.get("by_mitre", {}).get("buckets", [])]
+        # Top tactiques MITRE (métadonnées des règles) : noms ramenés au nom officiel
+        # (« Command_And_Control » → « Command and Control ») puis regroupés.
+        merged = {}
+        for b in aggs.get("by_mitre", {}).get("buckets", []):
+            name = attack.tactic_name(b["key"]) or b["key"]
+            merged[name] = merged.get(name, 0) + b["doc_count"]
+        mitre = sorted(merged.items(), key=lambda kv: -kv[1])
 
         return {
             "total":       total,

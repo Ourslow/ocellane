@@ -15,6 +15,7 @@ contactPoints:
             *Severité :* {{ range .Alerts }}{{ .Labels.severity }}{{ end }}
             *Description :* {{ range .Alerts }}{{ .Annotations.description }}{{ end }}
             *Valeur :* {{ range .Alerts }}{{ .Annotations.value }}{{ end }}
+            {{ with .CommonLabels.mitre_technique }}*MITRE ATT&CK :* {{ $.CommonLabels.mitre_tactic }} · {{ . }}{{ end }}
         disableResolveMessage: false
 
   - orgId: 1

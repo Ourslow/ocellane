@@ -31,6 +31,7 @@ from ocellane import es_client
 from ocellane import inventory as nw_inventory
 from ocellane import evidence as nw_evidence
 from ocellane import audit as nw_audit
+from ocellane import attack as nw_attack
 from ocellane import incidents as nw_incidents
 from ocellane import hostgroups as nw_hostgroups
 from ocellane.experience import app_dictionary as nw_app_dictionary
@@ -1281,6 +1282,7 @@ def alerts_export_csv():
     writer = csv.DictWriter(out, fieldnames=[
         "timestamp", "engine", "severity", "signature", "category",
         "src_ip", "dest_ip", "mitre_tactic", "mitre_tech",
+        "mitre_tech_name", "mitre_source",
     ])
     writer.writeheader()
     sev_label = {1: "critique", 2: "moyen", 3: "faible"}
@@ -1295,6 +1297,8 @@ def alerts_export_csv():
             "dest_ip":      a.get("dest_ip", ""),
             "mitre_tactic": a.get("mitre_tactic") or "",
             "mitre_tech":   a.get("mitre_tech")   or "",
+            "mitre_tech_name": a.get("mitre_tech_name") or "",
+            "mitre_source": a.get("mitre_source") or "",
         })
 
     filename = f"ocellane-alerts-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M')}.csv"
@@ -1786,6 +1790,30 @@ def inventory_export_csv():
 @login_required
 def audit():
     return render_template("audit.html", result=nw_audit.run_audit())
+
+
+@es_client._ttl_cache(60)
+def _attack_observed(hours):
+    return nw_attack.observed(hours)
+
+
+@app.route("/attack")
+@login_required
+def attack_matrix():
+    """Matrice de couverture MITRE ATT&CK : techniques détectées par Ocellane et alertes
+    observées sur la plage globale."""
+    _, hours = _range()
+    observed, error = _attack_observed(hours)
+    return render_template("attack.html", matrix=nw_attack.coverage(observed), error=error,
+                           hours=hours, attack_url=nw_attack.ATTACK_URL)
+
+
+@app.route("/api/attack/coverage")
+@login_required
+def api_attack_coverage():
+    _, hours = _range()
+    observed, error = _attack_observed(hours)
+    return jsonify({**nw_attack.coverage(observed), "hours": hours, "error": error})
 
 
 @app.route("/graph")

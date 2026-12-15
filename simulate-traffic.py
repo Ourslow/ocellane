@@ -219,10 +219,10 @@ DNS_TUNNEL_DOMAINS = [
 
 # Signatures Suricata avec MITRE ATT&CK
 SURICATA_SIGS_MITRE = [
-    (2000001, "OCELLANE - ICMP Ping Sweep detected",         "network-scan",         2, "Reconnaissance",      "T1595"),
-    (2000002, "OCELLANE - SSH Brute Force Attempt",          "attempted-admin",       1, "Credential Access",   "T1110"),
-    (2000004, "OCELLANE - Obsolete TLS version (TLSv1.0)",   "policy-violation",      3, "Defense Evasion",     "T1027"),
-    (2000006, "OCELLANE - Cleartext password in HTTP POST",  "policy-violation",      2, "Credential Access",   "T1552"),
+    (2000001, "OCELLANE - ICMP Ping Sweep detected",         "network-scan",         2, "Reconnaissance",      "T1595.001"),
+    (2000002, "OCELLANE - SSH Brute Force Attempt",          "attempted-admin",       1, "Credential Access",   "T1110.001"),
+    (2000004, "OCELLANE - Obsolete TLS version (TLSv1.0)",   "policy-violation",      3, None,                  None),
+    (2000006, "OCELLANE - Cleartext password in HTTP POST",  "policy-violation",      2, "Credential Access",   "T1040"),
     (2000007, "OCELLANE - Large outbound transfer",          "policy-violation",      1, "Exfiltration",        "T1048"),
     (2013028, "ET POLICY curl User-Agent Outbound",          "policy-violation",      3, "Command and Control", "T1071"),
     (2001219, "ET SCAN Potential SSH Scan",                  "network-scan",          2, "Reconnaissance",      "T1046"),
@@ -652,10 +652,11 @@ def gen_suricata_alert(ts):
             "action": "allowed", "gid": 1,
             "signature_id": sid, "rev": 1,
             "signature": sig_msg, "category": category, "severity": severity,
+            # Règles maison : mêmes métadonnées que suricata/local.rules (hygiène : aucune).
             "metadata": {
                 "mitre_tactic_name": [mitre_tactic],
                 "mitre_technique_id": [mitre_technique]
-            }
+            } if mitre_technique else {}
         },
         "log_type": "suricata", "engine": "suricata",
         "source": {"geo": attack_geo(src)},

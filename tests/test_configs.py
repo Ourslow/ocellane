@@ -265,3 +265,68 @@ def test_zeek_notices_used_by_grafana_exist_in_scripts():
     used = set(re.findall(r'note\.keyword:\\"([\w:]+)\\"', ALERT_RULES.read_text(encoding="utf-8")))
     custom = {n for n in used if not n.startswith("SSL::")}      # SSL::* : policy Zeek expiring-certs
     assert custom and custom <= declared, f"notices inconnues des scripts : {custom - declared}"
+
+
+def _attack():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("attack_under_test", ROOT / "portal" / "ocellane" / "attack.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.mark.parametrize("engine", ["snort", "suricata"])
+def test_ids_rules_mitre_metadata_matches_portal_catalog(engine):
+    """Les métadonnées ATT&CK des règles maison et le catalogue du portail disent la même chose,
+    et chaque règle maison est connue du catalogue (rattachée ou classée hygiène)."""
+    attack = _attack()
+    for rule in _ids_rules(ROOT / engine / "local.rules"):
+        sid = re.search(r"\bsid:(\d+);", rule).group(1)
+        entry = attack._CATALOG.get((engine, sid))
+        assert entry, f"{engine} {sid} : absent de portal/ocellane/attack.py (DETECTIONS)"
+        tech = entry[3]
+        key = "mitre_technique_id" if engine == "suricata" else "mitre_technique"
+        found = re.search(rf"\b{key} (T\d{{4}}(?:\.\d{{3}})?)\b", rule)
+        if tech is None:
+            assert not found, f"{engine} {sid} : hygiène dans le catalogue, technique dans la règle"
+            continue
+        assert found and found.group(1) == tech, f"{engine} {sid} : {found and found.group(1)} ≠ {tech}"
+        tactic_id = attack.TACTIC_BY_NAME[entry[4] or attack.TECHNIQUES[tech][2]][0]
+        tkey = "mitre_tactic_id" if engine == "suricata" else "mitre_tactic"
+        assert re.search(rf"\b{tkey} {tactic_id}\b", rule), f"{engine} {sid} : tactique ≠ {tactic_id}"
+
+
+def test_grafana_rules_mitre_labels_match_portal_catalog():
+    attack = _attack()
+    with (ROOT / "grafana" / "provisioning" / "alerting" / "rules.yaml").open(encoding="utf-8") as f:
+        groups = yaml.safe_load(f)["groups"]
+    for rule in (r for g in groups for r in g["rules"]):
+        entry = attack._CATALOG.get(("grafana", rule["uid"]))
+        labels = rule.get("labels") or {}
+        if entry and entry[3]:
+            assert labels.get("mitre_technique") == entry[3], rule["uid"]
+            assert labels.get("mitre_tactic") == (entry[4] or attack.TECHNIQUES[entry[3]][2]), rule["uid"]
+        else:
+            assert "mitre_technique" not in labels, rule["uid"]
+
+
+def test_beacon_detect_mitre_matches_portal_catalog():
+    attack = _attack()
+    src = (ROOT / "beacon-detect" / "beacon_detect.py").read_text(encoding="utf-8")
+    pairs = dict(re.findall(r'^\s+"(\w+)":\s+\("[^"]+", "(T[\d.]+)"\),', src, re.M))
+    expected = {k: t for (s, k, _, t, _) in attack.DETECTIONS if s == "beacon"}
+    assert pairs == expected
+
+
+def test_zeek_notices_in_attack_catalog_exist():
+    """Les notices maison du catalogue ATT&CK sont bien déclarées par un script Zeek."""
+    attack = _attack()
+    declared = set()
+    for script in (ROOT / "zeek" / "scripts").glob("*.zeek"):
+        text = script.read_text(encoding="utf-8")
+        module = re.search(r"^module (\w+);", text, re.M)
+        enum = re.search(r"redef enum Notice::Type \+= \{([^}]*)\}", text, re.S)
+        if module and enum:
+            declared |= {f"{module.group(1)}::{n.strip()}" for n in enum.group(1).split(",") if n.strip()}
+    custom = {k for (s, k, *_) in attack.DETECTIONS if s == "zeek" and not k.startswith("SSL::")}
+    assert custom and custom <= declared, custom - declared

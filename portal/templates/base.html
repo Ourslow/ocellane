@@ -158,6 +158,11 @@
           <i class="bi bi-clipboard2-data"></i> <span data-i18n="nav_audit">Audit réseau</span>
         </a>
       </li>
+      <li class="nav-item">
+        <a href="{{ url_for('attack_matrix') }}" class="nav-link {% if request.endpoint == 'attack_matrix' %}active{% endif %}">
+          <i class="bi bi-grid-3x3-gap"></i> <span data-i18n="nav_attack">Couverture ATT&amp;CK</span>
+        </a>
+      </li>
 {{ ext_nav_items('sec') }}
     </ul>
 

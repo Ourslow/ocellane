@@ -291,7 +291,7 @@ Mécanique dans [`caddy/Caddyfile`](../caddy/Caddyfile) : avant de servir un out
 
 ### Serveur MCP : brancher une IA sur la sonde
 
-Le service `ocellane-mcp` expose aux modèles d'IA (Claude, Ollama, n8n…) douze outils en **lecture seule** sur les données de la sonde : vue d'ensemble, alertes regroupées par signature, enquête sur une IP, corrélation Zeek / Suricata / Snort par Community ID, DNS et DGA, certificats TLS, temps de réponse applicatifs, SLA, incidents, santé. Chaque réponse est un agrégat de 4 Ko au plus, jamais des logs bruts. Accès en `https://<sonde>/mcp` avec un jeton (`make mcp-token`) ou en stdio via SSH ; pseudonymisation des IP internes avec `MCP_REDACT=internal` avant de brancher un modèle hors site. Détails : [`docs/mcp.md`](mcp.md).
+Le service `ocellane-mcp` expose aux modèles d'IA (Claude, Ollama, n8n…) treize outils en **lecture seule** sur les données de la sonde : vue d'ensemble, alertes regroupées par signature, couverture MITRE ATT&CK, enquête sur une IP, corrélation Zeek / Suricata / Snort par Community ID, DNS et DGA, certificats TLS, temps de réponse applicatifs, SLA, incidents, santé. Chaque réponse est un agrégat de 4 Ko au plus, jamais des logs bruts. Accès en `https://<sonde>/mcp` avec un jeton (`make mcp-token`) ou en stdio via SSH ; pseudonymisation des IP internes avec `MCP_REDACT=internal` avant de brancher un modèle hors site. Détails : [`docs/mcp.md`](mcp.md).
 
 ---
 
@@ -484,21 +484,10 @@ Planifier : `0 2 * * * cd /opt/ocellane && make backup KEEP=7 >> logs/backup.log
 </details>
 
 <details>
-<summary><strong>🛡️ Règles Snort custom — MITRE ATT&CK</strong></summary>
+<summary><strong>🛡️ Règles custom — MITRE ATT&CK</strong></summary>
 <br/>
 
-| SID | Description | ATT&CK |
-|-----|-------------|--------|
-| 1000001 | ICMP Ping Sweep (10 pings / 60s) | T1595 |
-| 1000002 | SSH Brute Force (5 tentatives / 60s) | T1110 |
-| 1000003–06 | DNS vers TLD suspects (.xyz, .info, .top, .biz) | T1568 |
-| 1000007 | Credentials en clair sur HTTP POST | T1552 |
-| 1000008 | Exfiltration potentielle (gros upload) | T1048 |
-| 1000009 | Connexion vers port non standard | T1571 |
-| 1000010 | User-Agent curl suspect | T1059 |
-| 1000011–12 | ICMP Reply flood · SYN Flood HTTP | T1498 |
-| 1000013–16 | Accès serveur surveillé (HTTP/HTTPS/SSH/FTP) | T1190 · T1021 |
-| 1000017 | Scan de ports vers serveur surveillé | T1046 |
+Règles Snort (SID 1000001-1000017) et Suricata (SID 2000001-2000007), notices Zeek, beacon-detect et règles Grafana : chaque détection porte une tactique et une technique ATT&CK. Table complète et règles de rattachement : [`mitre-attack.md`](mitre-attack.md) ; matrice de couverture dans le portail, page **Couverture ATT&CK**.
 
 </details>
 

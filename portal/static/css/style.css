@@ -993,6 +993,33 @@ body.nav-rail .nav-rail-btn .bi { transform: rotate(180deg); }
   font-size: .72rem; font-weight: 600; letter-spacing: .2px;
 }
 .mitre-tech { font-family: var(--font-mono); font-size: .9em; opacity: .85; }
+.mitre-inferred { border-style: dashed; opacity: .85; }
+a.mitre-badge:hover { filter: brightness(1.15); }
+
+/* Matrice de couverture ATT&CK (/attack) : une colonne par tactique. */
+.attack-matrix {
+  display: grid; gap: .5rem; align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+.attack-col { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+.attack-tactic {
+  background: var(--mitre-soft); border: 1px solid var(--border);
+  border-radius: 6px; padding: .5rem; min-height: 4.6rem;
+}
+.attack-tactic a { color: inherit; }
+.attack-tech {
+  border: 1px solid var(--border); border-left-width: 4px;
+  border-radius: 6px; padding: .35rem .5rem; background: var(--bs-body-bg, transparent);
+}
+.attack-tech summary { cursor: pointer; list-style: none; }
+.attack-tech summary::-webkit-details-marker { display: none; }
+.attack-tech.attack-seen       { border-left-color: var(--crit); }
+.attack-tech.attack-covered    { border-left-color: var(--mitre); }
+.attack-tech.attack-thirdparty { border-left-color: var(--border-strong); }
+.attack-dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }
+.attack-dot.attack-seen       { background: var(--crit); }
+.attack-dot.attack-covered    { background: var(--mitre); }
+.attack-dot.attack-thirdparty { background: var(--border-strong); }
 
 /* Chaîne d'attaque reconstituée (incidents) — étapes MITRE dans l'ordre
    canonique, façon stepper, chaque étape = une tactique observée. */

@@ -247,3 +247,14 @@ def test_http_tool_call_returns_compact_json(http_client, monkeypatch):
     assert json.loads(text)["peak"]["total"] == 5
     err = _rpc(http_client, "tools/call", {"name": "investigate_ip", "arguments": {"ip": "x"}}, rid=5)
     assert err["isError"] and "adresse IP invalide" in err["content"][0]["text"]
+
+
+def test_attack_coverage_tool(monkeypatch):
+    from ocellane import attack
+    monkeypatch.setattr(attack, "observed", lambda hours=24: ({"T1021.002": 4, "T1046": 1}, None))
+    out = mcp_tools.attack_coverage(hours=9999)
+    assert out["hours"] == mcp_tools.MAX_HOURS and not out.get("error")
+    assert "T1021.002" in out["summary"] and "5 alertes" in out["summary"]
+    lateral = next(t for t in out["tactics"] if t["tactic"] == "Lateral Movement")
+    assert lateral["alerts"] == 4
+    assert mcp_tools._size(out) <= mcp_tools.MAX_BYTES

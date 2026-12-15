@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Couverture ATT&amp;CK — Ocellane{% endblock %}
+{% block page_title %}<span data-i18n="nav_attack">Couverture ATT&amp;CK</span>{% endblock %}
+
+{% block topbar_actions %}
+<span class="text-muted small"><i class="bi bi-grid-3x3-gap me-1"></i>MITRE ATT&amp;CK Enterprise · {{ hours }} h</span>
+{% endblock %}
+
+{% block content %}
+{% set s = matrix.summary %}
+
+{% if error %}
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+  <i class="bi bi-exclamation-triangle-fill"></i>
+  <div>Alertes observées incomplètes : {{ error }}. La couverture affichée reste exacte.</div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-center"><div class="card-body py-3">
+      <p class="stat-label">Tactiques couvertes</p>
+      <h2 class="stat-value">{{ s.tactics_covered }}<small class="text-muted fs-6"> / {{ s.tactics_total }}</small></h2>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-center"><div class="card-body py-3">
+      <p class="stat-label">Techniques détectées</p>
+      <h2 class="stat-value">{{ s.techniques }}</h2>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-center"><div class="card-body py-3">
+      <p class="stat-label">Détections rattachées</p>
+      <h2 class="stat-value">{{ s.detections }}</h2>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card text-center"><div class="card-body py-3">
+      <p class="stat-label">Techniques vues ({{ hours }} h)</p>
+      <h2 class="stat-value {% if s.observed_techniques %}text-danger{% endif %}">{{ s.observed_techniques }}</h2>
+    </div></div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center gap-3 flex-wrap">
+    <span class="fw-medium"><i class="bi bi-grid-3x3-gap me-2"></i>Matrice de couverture</span>
+    <span class="small text-muted ms-auto d-flex gap-3 flex-wrap">
+      <span><span class="attack-dot attack-seen"></span>alertes sur la période</span>
+      <span><span class="attack-dot attack-covered"></span>détection en place</span>
+      <span><span class="attack-dot attack-thirdparty"></span>règles tierces seulement</span>
+    </span>
+  </div>
+  <div class="card-body attack-matrix">
+    {% for t in matrix.tactics if t.techniques %}
+    <div class="attack-col" id="{{ t.id }}">
+      <div class="attack-tactic">
+        <a href="{{ t.url }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">
+          <div class="fw-semibold">{{ t.label }}</div>
+          <div class="small text-muted">{{ t.name }} · {{ t.id }}</div>
+        </a>
+        {% if t.observed %}<span class="badge bg-danger mt-1">{{ t.observed }} alerte{{ 's' if t.observed > 1 }}</span>{% endif %}
+      </div>
+      {% for x in t.techniques %}
+      <details class="attack-tech {% if x.observed %}attack-seen{% elif x.detections %}attack-covered{% else %}attack-thirdparty{% endif %}">
+        <summary>
+          <span class="fw-mono small">{{ x.id }}</span>
+          {% if x.observed %}<span class="badge bg-danger float-end">{{ x.observed }}</span>{% endif %}
+          <div class="small">{{ x.label }}</div>
+        </summary>
+        <div class="small mt-1">
+          <div class="text-muted mb-1">{{ x.name }}</div>
+          {% if x.detections %}
+          <ul class="ps-3 mb-1">
+            {% for d in x.detections %}
+            <li><span class="badge bg-secondary-subtle text-body-secondary">{{ d.source_label }}</span> {{ d.label }}
+              <span class="text-muted fw-mono">{{ d.key }}</span></li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <div class="text-muted mb-1">Vue par des règles tierces, sans détection propre à Ocellane.</div>
+          {% endif %}
+          <a href="{{ x.url }}" target="_blank" rel="noopener noreferrer">Fiche ATT&amp;CK <i class="bi bi-box-arrow-up-right"></i></a>
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% set empty = matrix.tactics | rejectattr('techniques') | list %}
+  {% if empty %}
+  <div class="card-footer small text-muted">
+    <i class="bi bi-pc me-1"></i>Sans détection réseau :
+    {% for t in empty %}<span id="{{ t.id }}">{{ t.label }}</span>{{ ', ' if not loop.last }}{% endfor %}.
+    Ces tactiques se jouent surtout sur les postes : elles relèvent d'un agent, pas d'une sonde réseau.
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header fw-medium"><i class="bi bi-info-circle me-2"></i>Comment une alerte est rattachée</div>
+      <div class="card-body small">
+        <ol class="mb-2 ps-3">
+          <li><strong>Règle</strong> : la règle porte la tactique et la technique (métadonnées Suricata).</li>
+          <li><strong>Catalogue</strong> : détection d'Ocellane connue (règle maison, notice Zeek, beacon-detect, règle d'alerte Grafana).</li>
+          <li><strong>Déduit</strong> : règle tierce sans métadonnées, rattachée par sa classe ou sa famille. Marqué « ≈ » sur la page Alertes.</li>
+        </ol>
+        <div class="text-muted">Une technique en place mais sans alerte n'est pas un trou : elle n'a simplement rien vu sur la période.
+          Détail : <a href="{{ url_for('alerts') }}">Alertes</a>, documentation <code>docs/mitre-attack.md</code>.</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header fw-medium"><i class="bi bi-clipboard2-check me-2"></i>Contrôles d'hygiène (hors ATT&amp;CK)</div>
+      <div class="card-body small">
+        <ul class="ps-3 mb-0">
+          {% for d in matrix.hygiene %}
+          <li><span class="badge bg-secondary-subtle text-body-secondary">{{ d.source_label }}</span> {{ d.label }}
+            <span class="text-muted fw-mono">{{ d.key }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

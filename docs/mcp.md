@@ -80,6 +80,7 @@ le rôle de client MCP et passera ces outils au modèle local.
 | `sla_status` | Respect des SLA, heures ouvrées et non ouvrées | `days` |
 | `list_incidents` | Incidents (rafales d'alertes), sévérité, IP, kill chain | `hours`, `limit` |
 | `sonde_health` | État des services de la sonde | — |
+| `attack_coverage` | Couverture MITRE ATT&CK : techniques détectées et alertes observées par tactique | `hours` |
 
 Bornes communes : fenêtre de 168 h (7 jours) au plus, listes de 50 éléments au plus. Une liste
 raccourcie pour tenir dans la limite de taille est signalée par `truncated: true`.

@@ -100,22 +100,7 @@ Scripts de détection custom (`zeek/scripts/`) :
 
 Champs par alerte : `timestamp`, `msg`, `priority`, `class_desc`, `proto`, `src_addr`, `src_port`, `dst_addr`, `dst_port`, `service`, `rule`, `action`
 
-Règles custom OCELLANE (`snort/local.rules`) :
-
-| SID | Détection | MITRE |
-|-----|-----------|-------|
-| 1000001 | ICMP Ping Sweep (10 pings / 60s) | T1595 |
-| 1000002 | SSH Brute Force (5 tentatives / 60s) | T1110 |
-| 1000003–06 | DNS vers TLD suspects (.xyz, .info, .top, .biz) | T1568 |
-| 1000007 | Credentials HTTP en clair | T1552 |
-| 1000008 | Exfiltration (gros upload) | T1048 |
-| 1000009 | Port non standard | T1571 |
-| 1000010 | User-Agent curl suspect | T1059 |
-| 1000011 | ICMP Reply volume (flood) | T1498 |
-| 1000012 | SYN Flood HTTP | T1498 |
-| 1000013–14 | Accès serveur surveillé HTTP/HTTPS | T1190 |
-| 1000015–16 | Accès serveur surveillé SSH/FTP | T1021 |
-| 1000017 | Port scan vers serveur surveillé | T1046 |
+Règles custom OCELLANE (`snort/local.rules`) : SID 1000001-1000017, chacune rattachée à une tactique et une technique MITRE ATT&CK. Table complète : [`mitre-attack.md`](mitre-attack.md).
 
 ### Suricata 7.0
 

@@ -27,6 +27,7 @@ from collections import Counter, deque
 from datetime import datetime, timezone
 
 import config
+from ocellane import attack as nw_attack
 from ocellane import es_client
 from ocellane import health as nw_health
 from ocellane import hostgroups as nw_hostgroups
@@ -274,7 +275,8 @@ def _group_alerts(alerts, limit):
     for a in alerts:
         sig = a.get("signature") or "—"
         g = groups.setdefault(sig, {"signature": sig, "count": 0, "severity": 3, "engines": set(),
-                                    "category": a.get("category"), "mitre": a.get("mitre_tech") or a.get("mitre_tactic"),
+                                    "category": a.get("category"),
+                                    "mitre": " · ".join(x for x in (a.get("mitre_tactic"), a.get("mitre_tech")) if x) or None,
                                     "first_seen": a.get("timestamp"), "last_seen": a.get("timestamp"),
                                     "_pairs": Counter(), "community_id": a.get("community_id")})
         g["count"] += 1
@@ -618,8 +620,30 @@ def sonde_health() -> dict:
                           "detail": s.get("detail"), "optional": s.get("optional")} for s in services]}
 
 
+@guarded
+def attack_coverage(hours: int = 24) -> dict:
+    """Couverture MITRE ATT&CK de la sonde : par tactique, les techniques qu'Ocellane
+    sait détecter et le nombre d'alertes observées sur la fenêtre (toutes sources :
+    Suricata, Snort, notices Zeek, beacon-detect)."""
+    hours = _clamp(hours, 1, MAX_HOURS, 24)
+    observed, err = nw_attack.observed(hours)
+    m = nw_attack.coverage(observed)
+    s = m["summary"]
+    tactics = [{"tactic": t["name"], "id": t["id"], "alerts": t["observed"],
+                "techniques": [{"id": x["id"], "name": x["name"], "alerts": x["observed"],
+                                "detections": len(x["detections"])} for x in t["techniques"]]}
+               for t in m["tactics"] if t["techniques"]]
+    seen = sorted(((x["id"], x["name"], x["alerts"]) for t in tactics for x in t["techniques"] if x["alerts"]),
+                  key=lambda v: -v[2])
+    summary = (f"{s['tactics_covered']}/{s['tactics_total']} tactiques et {s['techniques']} techniques couvertes ; "
+               f"{s['observed_alerts']} alertes rattachées sur {hours} h, {s['observed_techniques']} techniques vues")
+    summary += (" (la plus fréquente : " + f"{seen[0][0]} {seen[0][1]}, {seen[0][2]})." if seen else ".")
+    return {"summary": summary, "hours": hours, "tactics": tactics, "error": err}
+
+
 TOOLS = [network_overview, top_talkers, search_alerts, alert_timeline, investigate_ip, correlate_flow,
-         dns_activity, tls_certificates, app_performance, sla_status, list_incidents, sonde_health]
+         dns_activity, tls_certificates, app_performance, sla_status, list_incidents, sonde_health,
+         attack_coverage]
 
 
 # ------------------------------------------------------------------ #
@@ -646,7 +670,8 @@ aucun outil ne renvoie de logs bruts. Chaque réponse commence par `summary`.
 - dns  : query, qtype_name, rcode_name (NXDOMAIN = domaine inexistant), rtt
 - x509 : certificate.subject, certificate.issuer, certificate.not_valid_after
 - alertes normalisées : engine, timestamp, src_ip, dest_ip, signature, category,
-  severity (1 critique, 2 moyenne, 3 faible), mitre_tactic, mitre_tech, community_id
+  severity (1 critique, 2 moyenne, 3 faible), mitre_tactic (nom ATT&CK anglais),
+  mitre_tech (T1021.002), mitre_source (règle, catalogue ou déduit), community_id
 
 ## Corrélation
 Le Community ID relie un même flux entre Zeek, Suricata et Snort (outil correlate_flow).

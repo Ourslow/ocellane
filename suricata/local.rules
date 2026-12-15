@@ -1,22 +1,25 @@
 # Ocellane — Regles Suricata custom
 # Complement des regles ET Open et des scripts Zeek
+# Rattachement MITRE ATT&CK : metadata au format des regles ET (mitre_tactic_id, _name,
+# mitre_technique_id, _name), restituees dans l'EVE JSON (alert.metadata). Tenu aligne sur
+# portal/ocellane/attack.py (DETECTIONS) par tests/test_configs.py.
 
 # Detection ICMP sweep
 # CALIBRAGE 2026-06-30 — seuil monte de 10 a 50 ICMP/60s : evite les FP mDNS/avahi/decouverte locale
 # Restriction $EXTERNAL_NET : les sweeps internes RFC1918 (avahi, LLDP) ne declenchent plus
-alert icmp $EXTERNAL_NET any -> $HOME_NET any (msg:"OCELLANE - ICMP Ping Sweep detected"; itype:8; threshold:type both, track by_src, count 50, seconds 60; sid:2000001; rev:2; classtype:network-scan;)
+alert icmp $EXTERNAL_NET any -> $HOME_NET any (msg:"OCELLANE - ICMP Ping Sweep detected"; itype:8; threshold:type both, track by_src, count 50, seconds 60; metadata:mitre_tactic_id TA0043, mitre_tactic_name Reconnaissance, mitre_technique_id T1595.001, mitre_technique_name Active_Scanning_Scanning_IP_Blocks; sid:2000001; rev:3; classtype:network-scan;)
 
 # Detection SSH brute force
 # La regle porte sur le protocole applicatif (alert ssh) : elle compte une occurrence par
 # session SSH, pas par paquet (verifie sur capture : une session longue = 0 alerte,
 # 8 connexions en 20 s = 1 alerte).
-alert ssh any any -> $HOME_NET 22 (msg:"OCELLANE - SSH Brute Force Attempt"; flow:to_server,established; threshold:type both, track by_src, count 5, seconds 60; sid:2000002; rev:1; classtype:attempted-admin;)
+alert ssh any any -> $HOME_NET 22 (msg:"OCELLANE - SSH Brute Force Attempt"; flow:to_server,established; threshold:type both, track by_src, count 5, seconds 60; metadata:mitre_tactic_id TA0006, mitre_tactic_name Credential_Access, mitre_technique_id T1110.001, mitre_technique_name Brute_Force_Password_Guessing; sid:2000002; rev:2; classtype:attempted-admin;)
 
 # Detection DNS query longue (possible tunneling)
 # CALIBRAGE 2026-06-30 — remplacement content:"|00|";offset:40 (faux binaire sur buffer texte dns.query)
 # Nouvelle approche : isdataat:100 detecte les noms de domaine >100 chars (indicateur de tunneling)
 # Threshold added : un nom long isole ne suffit pas, il faut une cadence soutenue
-alert dns any any -> any any (msg:"OCELLANE - Possible DNS Tunneling (long query)"; dns.query; isdataat:100; threshold:type both, track by_src, count 5, seconds 60; sid:2000003; rev:2; classtype:bad-unknown;)
+alert dns any any -> any any (msg:"OCELLANE - Possible DNS Tunneling (long query)"; dns.query; isdataat:100; threshold:type both, track by_src, count 5, seconds 60; metadata:mitre_tactic_id TA0011, mitre_tactic_name Command_and_Control, mitre_technique_id T1071.004, mitre_technique_name Application_Layer_Protocol_DNS; sid:2000003; rev:3; classtype:bad-unknown;)
 
 # Detection TLS avec version obsolete
 # rev 2 — une alerte par source et par heure (sans limite : une alerte par session TLS,
@@ -25,10 +28,10 @@ alert tls any any -> any any (msg:"OCELLANE - Obsolete TLS version (TLSv1.0)"; t
 alert tls any any -> any any (msg:"OCELLANE - Obsolete TLS version (TLSv1.1)"; tls.version:1.1; threshold:type limit, track by_src, count 1, seconds 3600; sid:2000005; rev:2; classtype:policy-violation;)
 
 # Detection HTTP non chiffre avec donnees sensibles
-alert http any any -> any any (msg:"OCELLANE - Cleartext password in HTTP POST"; flow:to_server,established; http.method; content:"POST"; http.request_body; content:"password"; nocase; threshold:type limit, track by_src, count 1, seconds 60; sid:2000006; rev:2; classtype:policy-violation;)
+alert http any any -> any any (msg:"OCELLANE - Cleartext password in HTTP POST"; flow:to_server,established; http.method; content:"POST"; http.request_body; content:"password"; nocase; threshold:type limit, track by_src, count 1, seconds 60; metadata:mitre_tactic_id TA0006, mitre_tactic_name Credential_Access, mitre_technique_id T1040, mitre_technique_name Network_Sniffing; sid:2000006; rev:3; classtype:policy-violation;)
 
 # Detection gros transfert sortant (exfiltration)
 # CALIBRAGE 2026-06-30 — seuil monte de 1MB (1000000) a 50MB (52428800) : evite les 33x FP sur downloads/mises a jour OS
 # Restriction ports !80 !443 : les gros transferts HTTPS/HTTP legitimes (CDN, updates) ne declenchent plus
 # Seuls les uploads massifs vers ports non standard sur IP externe sont suspects (exfiltration reelle)
-alert tcp $HOME_NET any -> $EXTERNAL_NET ![80,443] (msg:"OCELLANE - Large outbound transfer (possible exfiltration)"; flow:to_server,established; stream_size:client,>,52428800; threshold:type both, track by_src, count 1, seconds 300; sid:2000007; rev:2; classtype:policy-violation;)
+alert tcp $HOME_NET any -> $EXTERNAL_NET ![80,443] (msg:"OCELLANE - Large outbound transfer (possible exfiltration)"; flow:to_server,established; stream_size:client,>,52428800; threshold:type both, track by_src, count 1, seconds 300; metadata:mitre_tactic_id TA0010, mitre_tactic_name Exfiltration, mitre_technique_id T1048, mitre_technique_name Exfiltration_Over_Alternative_Protocol; sid:2000007; rev:3; classtype:policy-violation;)

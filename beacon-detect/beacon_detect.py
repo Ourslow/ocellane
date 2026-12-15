@@ -359,6 +359,23 @@ def detect_dns_tunneling(es, since: datetime) -> list:
     return detections
 
 
+# Rattachement MITRE ATT&CK de chaque type de détection (tactique, technique), écrit dans
+# chaque document. Tenu aligné sur portal/ocellane/attack.py par tests/test_configs.py.
+MITRE = {
+    "beaconing":       ("Command and Control", "T1071"),
+    "long_connection": ("Command and Control", "T1571"),
+    "dns_tunneling":   ("Command and Control", "T1071.004"),
+}
+
+
+def tag_mitre(detections):
+    for d in detections:
+        tactic, technique = MITRE.get(d.get("detection_type"), (None, None))
+        if technique:
+            d["mitre_tactic"], d["mitre_technique"] = tactic, technique
+    return detections
+
+
 # ─── Boucle principale ────────────────────────────────────────────────────────
 def run_once(es):
     since = datetime.now(timezone.utc) - timedelta(hours=LOOKBACK_HOURS)
@@ -368,7 +385,7 @@ def run_once(es):
     all_detections.extend(detect_long_connections(es, since))
     all_detections.extend(detect_dns_tunneling(es, since))
 
-    index_detections(es, all_detections)
+    index_detections(es, tag_mitre(all_detections))
 
     counts = {}
     for d in all_detections:
