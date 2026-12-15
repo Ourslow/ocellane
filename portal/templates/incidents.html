@@ -162,6 +162,19 @@
               </div>
               {% endif %}
 
+              {% if attack_chains_enabled %}
+              {# Chaîne d'attaque des hôtes internes de l'incident, sur plusieurs jours (extension) #}
+              {% set chain_ips = chain_hosts(inc.dest_ips + inc.src_ips) %}
+              {% if chain_ips %}
+              <div class="small mb-3">
+                <i class="bi bi-diagram-3 me-1"></i>Voir la chaîne de l'hôte :
+                {% for ip in chain_ips %}
+                <a href="/chains/{{ ip }}" class="fw-mono">{{ ip }}</a>{% if not loop.last %}, {% endif %}
+                {% endfor %}
+              </div>
+              {% endif %}
+              {% endif %}
+
               {% if inc.kill_chain %}
               <div class="mb-3">
                 <div class="small text-muted mb-2">

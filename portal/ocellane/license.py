@@ -44,6 +44,7 @@ PRO_FEATURES = {
     "inventory": "Registre des équipements, alerte sur un équipement inconnu, rapport d'inventaire",
     "fleet": "Parc de sondes (console multi-sondes)",
     "mcp_actions": "Actions MCP soumises à validation (assistants IA)",
+    "chains": "Chaînes d'attaque par hôte (reconnaissance à exfiltration, campagnes)",
     "support": "Support éditeur",
 }
 GRACE_DAYS = 30
