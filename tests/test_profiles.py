@@ -15,7 +15,7 @@ COMPOSE_FILES = ["docker-compose.yml", "docker-compose.sensors.yml", "docker-com
 
 # Cœur du profil lite : services sans profil compose (le portail tourne en systemd)
 LITE = {"zeek", "suricata", "goflow2", "filebeat", "elasticsearch", "prometheus",
-        "node-exporter", "grafana", "beacon-detect", "blackbox"}
+        "node-exporter", "grafana", "beacon-detect", "yara-scan", "blackbox"}
 FULL_EXTRA = {"kibana", "n8n"}
 # Services hors bundles lite / full / lab, activés par leur propre profil
 STANDALONE = {"ollama": ["ia"], "caddy": ["proxy"]}

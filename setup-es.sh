@@ -67,8 +67,8 @@ bash "$(dirname "$0")/scripts/setup-ilm.sh"
 #    Prio 500 > prio 150 du template Filebeat → les settings moteur priment.
 #    NB: le template Filebeat "ocellane" a pattern "ocellane-*" et
 #    ne conflit donc plus avec ces templates zeek-*/snort-*/suricata-*.
-echo "[4/5] Index-templates zeek-* / snort-* / suricata-*..."
-for engine in zeek snort suricata; do
+echo "[4/5] Index-templates zeek-* / snort-* / suricata-* / yara-*..."
+for engine in zeek snort suricata yara; do
   body=$(es_put "/_index_template/ocellane-$engine" -d "{
     \"index_patterns\": [\"$engine-*\"],
     \"priority\": 500,

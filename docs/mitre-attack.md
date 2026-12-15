@@ -1,6 +1,6 @@
 # Rattachement MITRE ATT&CK
 
-Chaque alerte d'Ocellane porte une **tactique** et une **technique** du référentiel MITRE ATT&CK Enterprise, quelle que soit sa source : règles Snort et Suricata, notices Zeek, détections beacon-detect, règles d'alerte Grafana. Un analyste lit tout de suite ce que l'alerte veut dire dans une attaque (« Mouvement latéral, T1021.002 partages SMB »), et la page **Couverture ATT&CK** montre ce que la sonde sait voir.
+Chaque alerte d'Ocellane porte une **tactique** et une **technique** du référentiel MITRE ATT&CK Enterprise, quelle que soit sa source : règles Snort et Suricata, notices Zeek, détections beacon-detect, règles Yara sur les fichiers extraits ([yara.md](yara.md)), règles d'alerte Grafana. Un analyste lit tout de suite ce que l'alerte veut dire dans une attaque (« Mouvement latéral, T1021.002 partages SMB »), et la page **Couverture ATT&CK** montre ce que la sonde sait voir.
 
 ## Où le voir
 
@@ -82,6 +82,20 @@ Une alerte que rien ne rattache reste sans tactique, plutôt qu'avec une tactiqu
 | Connexion anormalement longue | `long_connection` | Commande et contrôle (TA0011) | T1571 Port non standard |
 | Tunnel DNS (requêtes encodées) | `dns_tunneling` | Commande et contrôle (TA0011) | T1071.004 Canal sur DNS |
 
+**Yara** (fichiers extraits par Zeek, [yara.md](yara.md) ; une règle tierce sans métadonnées est rattachée par déduction à T1105 *Ingress Tool Transfer*)
+
+| Détection | Clé | Tactique | Technique |
+|---|---|---|---|
+| Fichier de test antivirus EICAR | `3000001` | contrôle, hors ATT&CK | — |
+| Commande PowerShell encodée | `3000002` | Exécution (TA0002) | T1059.001 Commandes PowerShell |
+| Document Office à macro automatique | `3000003` | Accès initial (TA0001) | T1566.001 Pièce jointe piégée |
+| PDF à contenu actif | `3000004` | Exécution (TA0002) | T1204.002 Ouverture d'un fichier piégé |
+| Webshell PHP | `3000005` | Persistance (TA0003) | T1505.003 Webshell |
+| Application HTA qui lance des commandes | `3000006` | Contournement des défenses (TA0005) | T1218.005 Exécution par mshta |
+| Exécutable à double extension | `3000007` | Contournement des défenses (TA0005) | T1036.007 Double extension de fichier |
+| Logiciel de minage | `3000008` | Impact (TA0040) | T1496 Détournement de ressources |
+| Script de shell inversé | `3000009` | Exécution (TA0002) | T1059.004 Commandes shell Unix |
+
 **Grafana**
 
 | Détection | Clé | Tactique | Technique |
@@ -100,6 +114,7 @@ Le catalogue `DETECTIONS` de `portal/ocellane/attack.py` est la référence. Les
 - les métadonnées des règles maison (`snort/local.rules` : `metadata:mitre_technique T…, mitre_tactic TA…;` ; `suricata/local.rules` : `mitre_tactic_id`, `mitre_tactic_name`, `mitre_technique_id`, `mitre_technique_name`) ;
 - les labels des règles Grafana (`grafana/provisioning/alerting/rules.yaml`) ;
 - la table `MITRE` de `beacon-detect/beacon_detect.py` ;
+- les métadonnées `sid`, `mitre_technique` et `mitre_tactic` des règles Yara maison (`yara/rules/ocellane/ocellane.yar`, test `tests/test_yara.py`) ;
 - les notices déclarées par les scripts Zeek.
 
 Pour une nouvelle règle maison : choisir la technique sur attack.mitre.org, l'ajouter à `TECHNIQUES` si elle n'y est pas, ajouter la ligne au catalogue, puis les métadonnées dans la règle (et incrémenter `rev`). Une règle sans équivalent ATT&CK prend `None` : elle apparaît dans les contrôles d'hygiène.

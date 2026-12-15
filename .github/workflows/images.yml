@@ -1,4 +1,4 @@
-# Images des cinq services construits localement (zeek, snort, suricata, beacon-detect, autoblock)
+# Images des six services construits localement (zeek, snort, suricata, beacon-detect, autoblock, yara-scan)
 # publiées sur GHCR : ghcr.io/ourslow/ocellane/<service>:<version> (+ :latest, :sha-xxxxxxx).
 # Déclenchée sur main (version = fichier VERSION) et sur les tags vX.Y.Z (version = tag).
 # install.sh / upgrade.sh tirent ces images ; sans accès à GHCR, ils reconstruisent en local.
@@ -7,7 +7,7 @@ name: images
 on:
   push:
     branches: [main]
-    paths: ["zeek/**", "snort/**", "suricata/**", "beacon-detect/**", "autoblock/**", "VERSION", ".github/workflows/images.yml"]
+    paths: ["zeek/**", "snort/**", "suricata/**", "beacon-detect/**", "autoblock/**", "yara-scan/**", "VERSION", ".github/workflows/images.yml"]
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [zeek, snort, suricata, beacon-detect, autoblock]
+        service: [zeek, snort, suricata, beacon-detect, autoblock, yara-scan]
     steps:
       - uses: actions/checkout@v4
       - name: Version (tag vX.Y.Z ou fichier VERSION)

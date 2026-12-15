@@ -239,6 +239,7 @@ Deux processeurs timestamp couvrent les formats Zeek (`ts`) et Snort/Suricata (`
 | `zeek-YYYY.MM.DD` | Filebeat ← Zeek | `id.orig_h`, `id.resp_h`, `id.resp_p`, `proto`, `query`, `method`, `note`, `ja3`, `hassh` |
 | `snort-YYYY.MM.DD` | Filebeat ← Snort | `msg`, `priority`, `class_desc`, `src_addr`, `dst_addr`, `proto` |
 | `suricata-YYYY.MM.DD` | Filebeat ← Suricata | `event_type`, `alert.signature`, `alert.severity`, `src_ip`, `dest_ip`, `community_id`, `alert.metadata.mitre_tactic_name` |
+| `yara-YYYY.MM.DD` | Filebeat ← yara-scan | format EVE : `event_type`, `alert.signature`, `alert.signature_id`, `alert.severity`, `src_ip`, `dest_ip`, `community_id`, `file.sha256`, `file.name`, `yara.rule` ([yara.md](yara.md)) |
 | `ocellane-beacons-YYYY.MM.DD` | beacon-detect | `detection_type`, `src_ip`, `dst_ip`, `beacon_score`, `cv`, `mean_interval_s`, `duration_h` |
 | `ocellane-autoblock-YYYY.MM.DD` | autoblock | `ip`, `action`, `dry_run`, `reason`, `duration_min` |
 
@@ -292,6 +293,7 @@ Provisionnées depuis `grafana/provisioning/alerting/` :
 | `ocellane-prometheus` | `prom/prometheus:2.51` | 256 Mo | `prometheus-data` | bridge |
 | `ocellane-node-exporter` | `prom/node-exporter:1.7` | 64 Mo | `/proc`, `/sys`, `/` (ro) | host (pid) |
 | `ocellane-beacon-detect` | Python 3.12 (custom) | 128 Mo | — | bridge |
+| `ocellane-yara-scan` | Python 3.12 + yara-python (custom) | 768 Mo max | `zeek-logs` (ro), `zeek-extract`, `yara-logs`, `yara-data`, `yara/rules` (ro) | aucun réseau |
 | `ocellane-autoblock` | Python 3.12 + iptables (custom) | 128 Mo | — | host |
 
 **RAM totale recommandée : 8 Go minimum** (ES seul prend 2 Go).

@@ -67,3 +67,8 @@ private/
 # Tickets générés par n8n / create-ticket.py (données d'exploitation)
 tickets/
 /dist/
+
+# Règles Yara tierces téléchargées (make yara-update) et règles propres à une installation
+/yara/rules/vendor/
+/yara/rules/local/*
+!/yara/rules/local/README.md

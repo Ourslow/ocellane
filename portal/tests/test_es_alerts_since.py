@@ -38,7 +38,7 @@ def test_reads_in_order_with_bounds_and_extra_fields(monkeypatch):
     monkeypatch.setattr(es_client, "_es", fake)
     alerts, err = es_client.get_alerts_since("2026-12-15T08:00:00Z", size=50, until="2026-12-15T09:59:00Z")
     assert err is None
-    assert seen["path"] == "/suricata-*,snort-*/_search"
+    assert seen["path"] == "/suricata-*,snort-*,yara-*/_search"
     assert seen["body"]["sort"] == [{"@timestamp": {"order": "asc"}}] and seen["body"]["size"] == 50
     assert {"range": {"@timestamp": {"gte": "2026-12-15T08:00:00Z", "lte": "2026-12-15T09:59:00Z"}}} \
         in seen["body"]["query"]["bool"]["filter"]

@@ -16,7 +16,7 @@ Sévérité graduée par volume (seuils warn/crit).
 
 from ocellane import es_client
 
-ALERTS = "suricata-*,snort-*"
+ALERTS = es_client.ALERT_INDICES
 ZEEK   = "zeek-*"
 BEACON = "ocellane-beacons-*"
 

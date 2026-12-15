@@ -1587,6 +1587,7 @@ def zeek_logs():
     certs,  err1 = es_client.get_tls_certs()
     files,  err2 = es_client.get_suspicious_files()
     weirds, err3 = es_client.get_weird_events()
+    yara_hits, _ = es_client.get_recent_alerts(size=50, engine="yara", days=7)
     error = err1 or err2 or err3
     if hostgroup:
         weirds = nw_hostgroups.filter_items_by_group(weirds, hostgroup, ["src_ip", "dst_ip"])
@@ -1594,6 +1595,7 @@ def zeek_logs():
                            certs=certs,
                            files=files,
                            weirds=weirds,
+                           yara_hits=yara_hits,
                            hostgroup=hostgroup,
                            expired_count=sum(1 for c in certs if c["expired"]),
                            selfsig_count=sum(1 for c in certs if c["self_signed"]),

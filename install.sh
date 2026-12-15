@@ -267,6 +267,8 @@ echo
 curl -sf "$ES/_cluster/health" >/dev/null 2>&1 || die "Elasticsearch ne répond pas sur $ES ($DOCKER compose logs elasticsearch)"
 bash setup-es.sh
 ES="$ES" bash scripts/setup-netflow.sh || warn "setup-netflow.sh en échec (relancer : make setup-netflow)"
+bash scripts/update-yara-rules.sh >/dev/null 2>&1 && ok "règles Yara tierces téléchargées (make yara-update)" \
+  || warn "règles Yara tierces non téléchargées (hors ligne ?) — les règles maison restent actives ; relancer : make yara-update"
 if has_svc arkime && [ -z "$(curl -s "$ES/_cat/indices/arkime_*?h=index" 2>/dev/null)" ]; then
   echo "  Arkime : initialisation de la base (une fois)"
   $DOCKER compose run --rm arkime db.pl --wait-for-db http://127.0.0.1:9200 -- http://127.0.0.1:9200 init \

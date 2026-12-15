@@ -4,7 +4,7 @@
 # scripts/setup-ilm.sh — Rétention des index Elasticsearch (ILM). Idempotent.
 #
 #   Politique             Index                                    Variable .env                 Défaut
-#   ocellane-events       zeek-* snort-* suricata-*                ES_RETENTION_DAYS             30 j
+#   ocellane-events       zeek-* snort-* suricata-* yara-*         ES_RETENTION_DAYS             30 j
 #   ocellane-netflow      netflow-*                                ES_RETENTION_NETFLOW_DAYS     = ES_RETENTION_DAYS
 #   ocellane-detections   ocellane-beacons-* ocellane-autoblock-*  ES_RETENTION_DETECTIONS_DAYS  90 j
 #
@@ -72,7 +72,7 @@ attach() { # <pattern> <politique> [settings supplémentaires]
     *)   fail "index $1 : HTTP $CODE ${BODY:0:200}" ;;
   esac
 }
-attach "zeek-*,snort-*,suricata-*"                 ocellane-events
+attach "zeek-*,snort-*,suricata-*,yara-*"          ocellane-events
 attach "ocellane-beacons-*,ocellane-autoblock-*"   ocellane-detections
 attach "netflow-*"                                 ocellane-netflow '"index.lifecycle.rollover_alias":null'
 
@@ -95,7 +95,7 @@ for idx in $stuck; do
 done
 
 # ── 4. Résumé ────────────────────────────────────────────────────────────────
-es GET "/zeek-*,snort-*,suricata-*,netflow-*,ocellane-beacons-*,ocellane-autoblock-*/_ilm/explain?only_managed=false"
+es GET "/zeek-*,snort-*,suricata-*,yara-*,netflow-*,ocellane-beacons-*,ocellane-autoblock-*/_ilm/explain?only_managed=false"
 NW_BODY="$BODY" python3 - <<'PY'
 import json, os
 d = json.loads(os.environ["NW_BODY"]).get("indices", {})

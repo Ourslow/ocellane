@@ -3,7 +3,7 @@
 # tournent sur la VM Sensors (192.168.100.11) — voir docker-compose.sensors.yml.
 
 # Profils de déploiement (docs/profils.md) — COMPOSE_PROFILES dans .env, posé par install.sh :
-#   (aucun)  pilote / lite : moteurs Zeek + Suricata, NetFlow, ES, Grafana, Prometheus, Blackbox, beacon-detect
+#   (aucun)  pilote / lite : moteurs Zeek + Suricata, NetFlow, ES, Grafana, Prometheus, Blackbox, beacon-detect, yara-scan
 #   full     complet : + Kibana, n8n — options à la carte : snort, arkime, ntopng, netbox, blocking (CrowdSec + AutoBlock), ia
 #   lab      labo / formation : tous les services (install.sh --profile lab ajoute aussi ia ; proxy à part)
 

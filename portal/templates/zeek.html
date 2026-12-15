@@ -3,7 +3,7 @@
 {% block page_title %}Analyse Zeek{% endblock %}
 
 {% block topbar_actions %}
-<span class="text-muted small">weird · files · x509</span>
+<span class="text-muted small">weird · files · x509 · yara</span>
 {% if tool_urls.kibana %}
 <a href="{{ tool_urls.kibana | browser_url }}/app/discover#/?_a=(dataSource:(dataViewId:%27ocellane-zeek%27,type:dataView))" target="_blank" class="btn btn-sm btn-outline-secondary" title="Recherche libre dans les logs Zeek / IDS (Kibana Discover)">
   <i class="bi bi-search me-1"></i>Kibana
@@ -201,6 +201,63 @@
             <td colspan="8" class="empty-state">
               <i class="bi bi-file-earmark-check empty-icon"></i>
               Aucun fichier suspect détecté — le trafic analysé ne contient pas de transferts d'exécutables ou de scripts
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ====================================================
+     SECTION 2 bis — Correspondances Yara (yara-scan, docs/yara.md)
+     ==================================================== -->
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center gap-2">
+    <i class="bi bi-file-earmark-binary" style="color:#eab308"></i>
+    <span class="fw-medium">Fichiers reconnus par une règle Yara</span>
+    <small class="text-muted">(7 derniers jours)</small>
+    <a class="small ms-2" href="{{ url_for('alerts', engine='yara') }}">voir dans les alertes</a>
+    <span class="badge bg-dark border text-muted ms-auto">yara · {{ yara_hits | length }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead>
+        <tr>
+          <th style="width:130px">Horodatage</th>
+          <th>Règle</th>
+          <th>Fichier</th>
+          <th style="width:130px">Émetteur</th>
+          <th style="width:130px">Destinataire</th>
+          <th style="width:70px">Proto</th>
+          <th style="width:120px">SHA-256</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if yara_hits %}
+          {% for a in yara_hits %}
+          {% set f = a.file or {} %}
+          <tr class="{% if a.severity == 1 %}alert-row-crit{% else %}alert-row-med{% endif %}">
+            <td class="text-muted fw-mono small">{{ a.timestamp[:19] | replace('T', ' ') if a.timestamp else '—' }}</td>
+            <td>
+              <span class="fw-mono small">{{ f.rule or a.signature }}</span>
+              {% if a.mitre_tech %}<span class="badge bg-dark border small ms-1" title="{{ a.mitre_tech_name or '' }}">{{ a.mitre_tech }}</span>{% endif %}
+            </td>
+            <td class="fw-mono small">
+              {{ f.name or '—' }}{% if f.member %} <span class="text-muted">→ {{ f.member }}</span>{% endif %}
+              {% if f.truncated %}<span class="badge bg-dark border small ms-1" title="Fichier plus grand que la taille extraite : seul le début a été analysé">tronqué</span>{% endif %}
+            </td>
+            <td class="fw-mono small"><a href="{{ url_for('ip_detail', ip=a.src_ip) }}">{{ a.src_ip }}</a></td>
+            <td class="fw-mono small"><a href="{{ url_for('ip_detail', ip=a.dest_ip) }}">{{ a.dest_ip }}</a></td>
+            <td class="text-muted small">{{ f.source or '—' }}</td>
+            <td class="fw-mono small text-muted" title="{{ f.sha256 or '' }}">{% if f.sha256 %}{{ f.sha256[:12] }}…{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7" class="empty-state">
+              <i class="bi bi-file-earmark-check empty-icon"></i>
+              Aucun fichier reconnu par les règles Yara sur la période
             </td>
           </tr>
         {% endif %}

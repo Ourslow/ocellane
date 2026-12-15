@@ -60,6 +60,22 @@ filebeat.inputs:
       engine: suricata
 
   # ============================================================
+  # YARA — correspondances sur les fichiers extraits par Zeek (yara-scan, docs/yara.md)
+  # Format EVE (event_type alert, objet alert) → index yara-AAAA.MM.JJ
+  # ============================================================
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/ocellane-yara/alerts.json
+    json.keys_under_root: true
+    json.add_error_key: true
+    json.ignore_decoding_error: true
+    fields_under_root: true
+    fields:
+      log_type: yara
+      engine: yara
+
+  # ============================================================
   # GOFLOW2 — NetFlow / IPFIX / sFlow
   # ============================================================
   # GoFlow2 écrit du JSON sur stdout → Docker capture dans /var/lib/docker/containers/

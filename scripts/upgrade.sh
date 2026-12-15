@@ -84,6 +84,7 @@ printf '  attente Elasticsearch'
 for _ in $(seq 1 60); do curl -sf "$ES/_cluster/health" >/dev/null 2>&1 && break; printf '.'; sleep 5; done; echo
 bash setup-es.sh >/dev/null && ok "setup-es"
 ES="$ES" bash scripts/setup-netflow.sh >/dev/null 2>&1 && ok "setup-netflow" || warn "setup-netflow en échec (make setup-netflow)"
+bash scripts/update-yara-rules.sh >/dev/null 2>&1 && ok "règles Yara tierces" || warn "règles Yara tierces non mises à jour (make yara-update)"
 if bash scripts/profile.sh services | grep -x kibana >/dev/null; then
   bash scripts/setup-kibana.sh >/dev/null 2>&1 && ok "data views Kibana" || warn "Kibana pas prêt (make kibana-setup plus tard)"
 fi

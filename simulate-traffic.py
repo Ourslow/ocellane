@@ -723,6 +723,57 @@ def gen_flow_for_alert(alert):
     return docs
 
 
+# Correspondances Yara simulées (yara-scan, docs/yara.md) : règles maison de yara/rules/ocellane/.
+YARA_SIMS = [
+    # (sid, règle, description, technique, tactique, gravité, nom, type MIME)
+    (3000003, "Ocellane_Office_Macro_AutoExec", "Document Office avec macro à exécution automatique et appel système",
+     "T1566.001", "Initial Access", 2, "facture_2026.doc", "application/msword"),
+    (3000002, "Ocellane_PowerShell_Encoded_Command", "Commande PowerShell encodée en Base64 dans un fichier transféré",
+     "T1059.001", "Execution", 2, "update.ps1", "text/plain"),
+    (3000007, "Ocellane_Executable_Double_Extension", "Exécutable déguisé en document (double extension)",
+     "T1036.007", "Defense Evasion", 2, "releve.pdf.exe", "application/x-dosexec"),
+    (3000008, "Ocellane_Linux_Coin_Miner", "Binaire ou script de minage de cryptomonnaie",
+     "T1496", "Impact", 2, "kworker", "application/x-executable"),
+]
+
+
+def gen_yara_alert(ts):
+    """Correspondance Yara sur un fichier téléchargé en HTTP, avec ses journaux Zeek
+    (conn, http, files) : même Community ID et même uid, comme yara-scan les écrit."""
+    sid, rule, desc, tech, tactic, sev, name, mime = random.choice(YARA_SIMS)
+    src, dst = random.choice(ATTACK_IPS), random.choice(INTERNAL_IPS)
+    sport, uid, fuid = random.randint(1024, 65535), random_uid(), "F" + random_uid()[1:]
+    cid = f"1:{random_uid()[:8]}=="
+    sha256 = "%064x" % random.getrandbits(256)
+    size = random.randint(20_000, 900_000)
+    alert = {
+        "@timestamp": ts, "timestamp": ts, "event_type": "alert",
+        "src_ip": src, "src_port": 80, "dest_ip": dst, "dest_port": sport, "proto": "TCP",
+        "community_id": cid, "app_proto": "http",
+        "alert": {"signature": f"YARA {rule} — {desc}", "signature_id": sid, "rev": 1,
+                  "category": "Fichier malveillant ou suspect", "severity": sev,
+                  "metadata": {"mitre_technique_id": [tech], "mitre_tactic_name": [tactic]}},
+        "file": {"name": name, "member": None, "mime_type": mime, "source": "HTTP", "size": size,
+                 "total_bytes": size, "truncated": False, "sha256": sha256, "fuid": fuid, "uid": uid,
+                 "quarantined": True},
+        "yara": {"rule": rule, "namespace": "ocellane/ocellane", "tags": [], "strings": []},
+        "log_type": "yara", "engine": "yara",
+        "source": {"geo": attack_geo(src)},
+    }
+    ids = {"id.orig_h": dst, "id.orig_p": sport, "id.resp_h": src, "id.resp_p": 80}
+    base = {"ts": ts, "@timestamp": ts, "uid": uid, **ids, "log_type": "zeek"}
+    zeek = [
+        {**base, "proto": "tcp", "service": "http", "duration": round(random.uniform(0.2, 4.0), 6),
+         "orig_bytes": random.randint(300, 900), "resp_bytes": size + 400, "orig_pkts": random.randint(5, 40),
+         "resp_pkts": random.randint(20, 700), "conn_state": "SF", "community_id": cid, "log_source": "conn"},
+        {**base, "method": "GET", "host": src, "uri": f"/dl/{name}", "status_code": 200,
+         "user_agent": "Mozilla/5.0", "resp_mime_types": [mime], "log_source": "http"},
+        {**base, "fuid": fuid, "source": "HTTP", "mime_type": mime, "filename": name, "is_orig": False,
+         "seen_bytes": size, "total_bytes": size, "extracted": f"HTTP-{fuid}", "log_source": "files"},
+    ]
+    return alert, zeek
+
+
 def add_alert_with_flow(zeek_batch, suricata_batch, ts, exploit=False):
     alert = gen_exploit_alert(ts) if exploit else gen_suricata_alert(ts)
     suricata_batch.append(alert)
@@ -913,6 +964,7 @@ def main():
     batch = []
     snort_batch = []
     suricata_batch = []
+    yara_batch = []
     batch_size = 500
 
     while current_time < now:
@@ -1017,6 +1069,12 @@ def main():
                 )
                 batch.extend(beacon_docs)
 
+            # Fichier reconnu par une règle Yara (yara-scan)
+            if random.random() < 0.03:
+                alert, zeek_docs = gen_yara_alert(random_ts(current_time, 300))
+                yara_batch.append(alert)
+                batch.extend(zeek_docs)
+
             # Longue connexion (tunnel potentiel)
             if random.random() < 0.02:
                 ts = random_ts(current_time, 60)
@@ -1051,16 +1109,19 @@ def main():
             sent_z = bulk_index(args.es, batch, f"zeek-{date_str}")
             sent_s = bulk_index(args.es, snort_batch, f"snort-{date_str}") if snort_batch else 0
             sent_u = bulk_index(args.es, suricata_batch, f"suricata-{date_str}") if suricata_batch else 0
+            if yara_batch:
+                total_docs += bulk_index(args.es, yara_batch, f"yara-{date_str}")
             total_docs += sent_z + sent_s + sent_u
             print(f"  [{current_time.strftime('%Y-%m-%d %H:%M')}] zeek:{sent_z} snort:{sent_s} suricata:{sent_u} (total: {total_docs})")
             batch = []
             snort_batch = []
             suricata_batch = []
+            yara_batch = []
 
         current_time += timedelta(minutes=10)
 
     # Envoyer le reste
-    if batch or snort_batch or suricata_batch:
+    if batch or snort_batch or suricata_batch or yara_batch:
         date_str = current_time.strftime("%Y.%m.%d")
         if batch:
             total_docs += bulk_index(args.es, batch, f"zeek-{date_str}")
@@ -1068,6 +1129,8 @@ def main():
             total_docs += bulk_index(args.es, snort_batch, f"snort-{date_str}")
         if suricata_batch:
             total_docs += bulk_index(args.es, suricata_batch, f"suricata-{date_str}")
+        if yara_batch:
+            total_docs += bulk_index(args.es, yara_batch, f"yara-{date_str}")
 
     print(f"\n[+] Simulation terminee ! {total_docs} documents indexes au total.")
     print(f"[+] Verifiez Zeek      : curl '{args.es}/zeek-*/_count?pretty'")

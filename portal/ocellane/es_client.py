@@ -38,6 +38,10 @@ from ocellane import attack, cve
 
 _TIMEOUT = 5
 
+# Index des alertes : moteurs IDS et correspondances Yara sur les fichiers extraits
+# (yara-scan écrit au format EVE : event_type « alert », objet `alert`, voir docs/yara.md).
+ALERT_INDICES = "suricata-*,snort-*,yara-*"
+
 # Session HTTP partagée : keep-alive + pool de connexions vers ES. Sans elle,
 # chaque agg ouvrait une nouvelle connexion TCP (handshake à chaque requête —
 # sensible quand l'I/O de la VM est lent).
@@ -151,8 +155,10 @@ def _normalize(hit):
 def _normalize_raw(hit):
     src    = hit["_source"]
     index  = hit.get("_index", "")
-    engine = "suricata" if "suricata" in index else "snort"
+    engine = "suricata" if "suricata" in index else "yara" if index.startswith("yara") else "snort"
 
+    if engine == "yara":
+        return _normalize_yara(src)
     if engine == "suricata":
         alert = src.get("alert", {})
         meta  = alert.get("metadata", {})
@@ -188,6 +194,41 @@ def _normalize_raw(hit):
         }
 
 
+def _normalize_yara(src):
+    """Correspondance Yara (yara-scan) : objet `alert` au format EVE, plus le fichier en cause."""
+    alert = src.get("alert", {})
+    meta  = alert.get("metadata", {})
+    f     = src.get("file") or {}
+    y     = src.get("yara") or {}
+    return {
+        "engine":       "yara",
+        "timestamp":    src.get("@timestamp", src.get("timestamp", "")),
+        "src_ip":       src.get("src_ip",  "—"),
+        "dest_ip":      src.get("dest_ip", "—"),
+        "signature":    alert.get("signature", "—"),
+        "category":     alert.get("category",  "—"),
+        "severity":     int(alert.get("severity", 1)),
+        "sid":          _sid(alert.get("signature_id")),
+        "mitre_tactic": _first(meta.get("mitre_tactic_name")),
+        "mitre_tech":   _first(meta.get("mitre_technique_id")),
+        "community_id": src.get("community_id"),
+        "file": {
+            "name":     f.get("name"),
+            "member":   f.get("member"),
+            "mime_type": f.get("mime_type"),
+            "source":   f.get("source"),
+            "size":     f.get("size"),
+            "sha256":   f.get("sha256"),
+            "md5":      f.get("md5"),
+            "truncated": bool(f.get("truncated")),
+            "quarantined": bool(f.get("quarantined")),
+            "uid":      f.get("uid"),
+            "fuid":     f.get("fuid"),
+            "rule":     y.get("rule"),
+        },
+    }
+
+
 # ------------------------------------------------------------------ #
 # Requêtes                                                             #
 # ------------------------------------------------------------------ #
@@ -206,8 +247,10 @@ def get_recent_alerts(size=100, engine=None, severity=None, search=None, days=7,
         index = "suricata-*"
     elif engine == "snort":
         index = "snort-*"
+    elif engine == "yara":
+        index = "yara-*"
     else:
-        index = "suricata-*,snort-*"
+        index = ALERT_INDICES
 
     # Filtres obligatoires : garder uniquement les alertes
     # Suricata → event_type = alert
@@ -262,7 +305,7 @@ def get_recent_alerts(size=100, engine=None, severity=None, search=None, days=7,
             "@timestamp", "timestamp",
             "src_ip", "dest_ip", "src_addr", "dst_addr",
             "alert", "msg", "class", "priority", "sid", "rule",
-            "event_type", "community_id",
+            "event_type", "community_id", "file", "yara",
         ],
     }
 
@@ -281,7 +324,7 @@ def get_recent_alerts(size=100, engine=None, severity=None, search=None, days=7,
 
 def _rule_id(src, engine):
     """Identifiant de règle : signature_id (Suricata) ; sid, sinon le milieu de gid:sid:rev (Snort)."""
-    if engine == "suricata":
+    if engine in ("suricata", "yara"):
         return (src.get("alert") or {}).get("signature_id")
     if src.get("sid") is not None:
         return src.get("sid")
@@ -299,7 +342,7 @@ def _port(src, field, snort_field):
 
 def get_alerts_since(since, size=500, until=None):
     """
-    Alertes Suricata et Snort postérieures ou égales à `since` (ISO 8601), de la plus
+    Alertes Suricata, Snort et Yara postérieures ou égales à `since` (ISO 8601), de la plus
     ancienne à la plus récente : lecture incrémentale (export vers un SIEM, extensions).
     `until` (ISO 8601, facultatif) borne la lecture : laisse à Filebeat le temps d'indexer.
     Chaque alerte normalisée reçoit en plus `id` (identifiant Elasticsearch, pour
@@ -316,10 +359,10 @@ def get_alerts_since(since, size=500, until=None):
         ]}},
         "_source": ["@timestamp", "timestamp", "src_ip", "dest_ip", "src_addr", "dst_addr", "src_port",
                     "dest_port", "src_ap", "dst_ap", "proto", "alert", "msg", "class", "priority", "sid", "rule",
-                    "event_type", "community_id"],
+                    "event_type", "community_id", "file", "yara"],
     }
     try:
-        r = _es("/suricata-*,snort-*/_search", body)
+        r = _es(f"/{ALERT_INDICES}/_search", body)
         r.raise_for_status()
         out = []
         for h in r.json().get("hits", {}).get("hits", []):
@@ -397,7 +440,7 @@ def get_zeek_flow_by_community_id(community_id):
 
 def get_alerts_by_community_id(community_id):
     """
-    Retourne toutes les alertes IDS (Suricata + Snort) partageant ce Community ID.
+    Retourne toutes les alertes (Suricata, Snort, Yara) partageant ce Community ID.
     Retourne (alerts: list, error: str|None).
     """
     body = {
@@ -416,11 +459,11 @@ def get_alerts_by_community_id(community_id):
         "_source": [
             "@timestamp", "src_ip", "dest_ip",
             "alert", "msg", "class", "priority", "sid", "rule",
-            "event_type", "community_id",
+            "event_type", "community_id", "file", "yara",
         ],
     }
     try:
-        r = _es("/suricata-*,snort-*/_search", body)
+        r = _es(f"/{ALERT_INDICES}/_search", body)
         r.raise_for_status()
         hits = r.json().get("hits", {}).get("hits", [])
         return [_normalize(h) for h in hits], None
@@ -473,7 +516,7 @@ def get_alert_timeseries(hours=24, interval="1h"):
     }
 
     try:
-        r = _es("/suricata-*,snort-*/_search", body)
+        r = _es(f"/{ALERT_INDICES}/_search", body)
         r.raise_for_status()
         buckets = (r.json().get("aggregations", {})
                           .get("per_bucket", {})
@@ -549,7 +592,7 @@ def get_geo_data():
     }
 
     try:
-        r = _es("/zeek-*,suricata-*,snort-*/_search", body)
+        r = _es(f"/zeek-*,{ALERT_INDICES}/_search", body)
         r.raise_for_status()
         data = r.json()
         aggs  = data.get("aggregations", {})
@@ -635,7 +678,7 @@ def get_ip_events(ip, size=200):
 
     def _fetch_alerts():
         try:
-            r = _es("/suricata-*,snort-*/_search", alert_body)
+            r = _es(f"/{ALERT_INDICES}/_search", alert_body)
             r.raise_for_status()
             return [_normalize(h) for h in r.json().get("hits", {}).get("hits", [])], None
         except Exception as e:
@@ -772,7 +815,7 @@ def get_alert_stats(days=7, hours=24):
     }
 
     try:
-        r = _es("/suricata-*,snort-*/_search", body)
+        r = _es(f"/{ALERT_INDICES}/_search", body)
         r.raise_for_status()
         data = r.json()
         aggs  = data.get("aggregations", {})
@@ -906,8 +949,8 @@ def get_suspicious_files(size=50):
             }
         },
         "_source": [
-            "@timestamp", "mime_type", "filename",
-            "seen_bytes", "tx_hosts", "rx_hosts", "source", "md5", "sha1",
+            "@timestamp", "mime_type", "filename", "seen_bytes", "source", "md5", "sha1",
+            "tx_hosts", "rx_hosts", "is_orig", "id", "id.*",
         ],
     }
     try:
@@ -920,6 +963,12 @@ def get_suspicious_files(size=50):
             mime = src.get("mime_type", "—")
             tx   = src.get("tx_hosts", [])
             rx   = src.get("rx_hosts", [])
+            if not tx and not rx:
+                # Zeek ≥ 6 : plus de tx_hosts / rx_hosts, mais id.* et is_orig (sens du transfert).
+                ids = zeek_id(src)
+                if ids.get("orig_h") and ids.get("resp_h"):
+                    tx, rx = ([ids["orig_h"]], [ids["resp_h"]]) if src.get("is_orig") \
+                        else ([ids["resp_h"]], [ids["orig_h"]])
             results.append({
                 "timestamp": src.get("@timestamp", ""),
                 "mime_type": mime,
@@ -985,7 +1034,7 @@ def get_exec_stats():
 
     def _fetch_24h():
         try:
-            r = _es("/suricata-*,snort-*/_search", body_24h)
+            r = _es(f"/{ALERT_INDICES}/_search", body_24h)
             r.raise_for_status()
             data = r.json()
             aggs  = data.get("aggregations", {})
@@ -1072,7 +1121,7 @@ def get_exec_stats():
 
     def _fetch_7d():
         try:
-            r = _es("/suricata-*,snort-*/_search", body_7d)
+            r = _es(f"/{ALERT_INDICES}/_search", body_7d)
             r.raise_for_status()
             buckets = (r.json().get("aggregations", {})
                                .get("per_day", {})

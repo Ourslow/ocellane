@@ -155,7 +155,7 @@
             {% for a in recent_alerts %}
             <tr class="alert-row-{% if a.severity == 1 %}critical{% elif a.severity == 2 %}medium{% else %}low{% endif %}">
               <td class="text-muted fw-mono small" data-ts="{{ a.timestamp[:19] if a.timestamp else '' }}">{{ a.timestamp[:19] | replace('T', ' ') if a.timestamp else '—' }}</td>
-              <td>{% if a.engine == 'suricata' %}<span class="badge engine-suricata">Suricata</span>{% else %}<span class="badge engine-snort">Snort</span>{% endif %}</td>
+              <td>{% if a.engine == 'suricata' %}<span class="badge engine-suricata">Suricata</span>{% elif a.engine == 'yara' %}<span class="badge engine-yara">Yara</span>{% else %}<span class="badge engine-snort">Snort</span>{% endif %}</td>
               <td>
                 {% if a.severity == 1 %}<span class="sev sev-crit" data-i18n="sev_critical">Critique</span>
                 {% elif a.severity == 2 %}<span class="sev sev-med" data-i18n="sev_medium">Moyen</span>

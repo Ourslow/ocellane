@@ -108,6 +108,10 @@
          class="btn {% if engine == 'snort' %}btn-danger{% else %}btn-outline-secondary{% endif %}">
         <i class="bi bi-exclamation-triangle-fill me-1"></i>Snort
       </a>
+      <a href="{{ url_for('alerts', engine='yara', severity=severity, q=search, hostgroup=hostgroup) }}"
+         class="btn {% if engine == 'yara' %}btn-warning{% else %}btn-outline-secondary{% endif %}">
+        <i class="bi bi-file-earmark-binary me-1"></i>Yara
+      </a>
     </div>
 
     <!-- Filtre sévérité -->
@@ -182,6 +186,8 @@
             <td>
               {% if a.engine == 'suricata' %}
                 <span class="badge engine-suricata">Suricata</span>
+              {% elif a.engine == 'yara' %}
+                <span class="badge engine-yara">Yara</span>
               {% else %}
                 <span class="badge engine-snort">Snort</span>
               {% endif %}
@@ -350,9 +356,9 @@ function severityBadge(s) {
 }
 
 function engineBadge(e) {
-  return e === 'suricata'
-    ? '<span class="badge engine-suricata">Suricata</span>'
-    : '<span class="badge engine-snort">Snort</span>';
+  if (e === 'suricata') return '<span class="badge engine-suricata">Suricata</span>';
+  if (e === 'yara') return '<span class="badge engine-yara">Yara</span>';
+  return '<span class="badge engine-snort">Snort</span>';
 }
 
 function fmtTs(ts) {

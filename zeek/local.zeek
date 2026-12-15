@@ -47,6 +47,9 @@
 # @load ./scripts/tcp-performance
 @load ./scripts/app-response-time
 @load ./scripts/voip-mos
+# Extraction des fichiers transférés (exécutables, scripts, documents, archives) pour
+# l'analyse Yara du service yara-scan (docs/yara.md). OCELLANE_FILE_EXTRACT=false la coupe.
+@load ./scripts/file-extract
 
 # ARP logging (arp.log) — Zeek 6.2 n'a PAS de module base/protocols/arp (n'existe pas
 # dans cette build : seuls des events bas niveau arp_request/arp_reply/bad_arp sont

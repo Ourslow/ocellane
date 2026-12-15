@@ -26,6 +26,7 @@ coupé sans action de votre part. D'ici là, `make health` signale le `.env` à 
 | Grafana, Prometheus, node-exporter | ✓ | ✓ | ✓ | | |
 | Blackbox (sondes actives) | ✓ | ✓ | ✓ | | |
 | beacon-detect | ✓ | ✓ | ✓ | | |
+| yara-scan (analyse Yara des fichiers extraits, [yara.md](yara.md)) | ✓ | ✓ | ✓ | | |
 | Portail (systemd) | ✓ | ✓ | ✓ | | |
 | Caddy (HTTPS unique) | `--public-url` | `--public-url` | `--public-url` | | |
 | Kibana | | ✓ | ✓ | `kibana` | Grafana et le portail suffisent pour un pilote |
@@ -111,7 +112,7 @@ ni données** (index vides), heap Elasticsearch par défaut (2 Go) :
 
 Non mesurés (images construites par le projet ou indisponibles dans l'environnement de
 mesure) et donc **estimés** : Zeek 512 Mo, Suricata 512 à 800 Mo (règles ET Open chargées),
-Snort 512 Mo, beacon-detect et AutoBlock 128 Mo chacun, portail 150 Mo, CrowdSec 150 Mo,
+Snort 512 Mo, beacon-detect et AutoBlock 128 Mo chacun, yara-scan 100 à 300 Mo (borné à 768 Mo), portail 150 Mo, CrowdSec 150 Mo,
 worker NetBox 300 Mo, Arkime 0,5 à 1 Go, Ollama avec Mistral 4 à 5 Go.
 
 Sous trafic réel, Elasticsearch et les moteurs grossissent avec le débit, et le système a

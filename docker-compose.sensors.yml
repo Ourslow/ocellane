@@ -6,7 +6,7 @@
 #   db.pl --wait-for-db http://192.168.100.12:9200 -- http://192.168.100.12:9200 init
 
 # Profils de déploiement (docs/profils.md) — COMPOSE_PROFILES dans .env, posé par install.sh :
-#   (aucun)  pilote / lite : moteurs Zeek + Suricata, NetFlow, ES, Grafana, Prometheus, Blackbox, beacon-detect
+#   (aucun)  pilote / lite : moteurs Zeek + Suricata, NetFlow, ES, Grafana, Prometheus, Blackbox, beacon-detect, yara-scan
 #   full     complet : + Kibana, n8n — options à la carte : snort, arkime, ntopng, netbox, blocking (CrowdSec + AutoBlock), ia
 #   lab      labo / formation : tous les services (install.sh --profile lab ajoute aussi ia ; proxy à part)
 
@@ -23,11 +23,15 @@ services:
       - NET_RAW
     environment:
       - IFACE=${IFACE:-eth0}
+      # Extraction des fichiers pour l'analyse Yara (yara-scan, docs/yara.md)
+      - OCELLANE_FILE_EXTRACT=${OCELLANE_FILE_EXTRACT:-true}
+      - OCELLANE_EXTRACT_MAX_BYTES=${OCELLANE_EXTRACT_MAX_BYTES:-20971520}
     volumes:
       - ./zeek/local.zeek:/usr/local/zeek/share/zeek/site/local.zeek:ro
       - ./zeek/scripts:/usr/local/zeek/share/zeek/site/scripts:ro
       - ./zeek/intel:/usr/local/zeek/share/zeek/site/intel:ro
       - zeek-logs:/zeek/logs
+      - zeek-extract:/zeek/extract
       - ./pcap:/pcap:ro
     restart: unless-stopped
 
@@ -100,6 +104,7 @@ services:
       - zeek-logs:/zeek/logs:ro
       - snort-logs:/var/log/snort:ro
       - suricata-logs:/var/log/suricata:ro
+      - yara-logs:/var/log/ocellane-yara:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
     restart: unless-stopped
@@ -114,6 +119,35 @@ services:
       - LOOKBACK_HOURS=2
       - MIN_CONNECTIONS=8
       - BEACON_CV_THRESHOLD=0.25
+    restart: unless-stopped
+
+  # ============================================================
+  # ANALYSE YARA DES FICHIERS EXTRAITS PAR ZEEK (docs/yara.md)
+  # ============================================================
+
+  yara-scan:
+    image: ghcr.io/ourslow/ocellane/yara-scan:${OCELLANE_IMAGE_TAG:-2.2.0}
+    build: ./yara-scan
+    container_name: ocellane-yara-scan
+    # Aucun accès réseau : lit files.log et les fichiers extraits, écrit ses alertes pour Filebeat.
+    network_mode: none
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    cpus: 1.0
+    environment:
+      - YARA_SPOOL_MAX_MB=${YARA_SPOOL_MAX_MB:-2048}
+      - YARA_KEEP_MATCHES=${YARA_KEEP_MATCHES:-true}
+      - YARA_QUARANTINE_MAX_MB=${YARA_QUARANTINE_MAX_MB:-1024}
+      - YARA_QUARANTINE_DAYS=${YARA_QUARANTINE_DAYS:-14}
+    volumes:
+      - zeek-logs:/zeek/logs:ro
+      - zeek-extract:/zeek/extract
+      - ./yara/rules:/rules:ro
+      - yara-logs:/var/log/ocellane-yara
+      - yara-data:/var/lib/ocellane-yara
     restart: unless-stopped
 
   autoblock:
@@ -229,6 +263,9 @@ services:
 
 volumes:
   zeek-logs:
+  zeek-extract:
+  yara-logs:
+  yara-data:
   snort-logs:
   suricata-logs:
   crowdsec-db:

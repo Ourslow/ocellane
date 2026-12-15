@@ -5,13 +5,14 @@ Rattachement des alertes au référentiel MITRE ATT&CK (Enterprise).
 
 Chaque alerte d'Ocellane reçoit une tactique et une technique, quelle que soit sa source :
 règles Snort et Suricata (maison ou tierces), notices Zeek, détections beacon-detect,
-règles d'alerte Grafana. Trois niveaux, du plus sûr au moins sûr :
+règles Yara appliquées aux fichiers extraits, règles d'alerte Grafana. Trois niveaux, du plus sûr au moins sûr :
 
-  « règle »      la règle porte elle-même les métadonnées ATT&CK (EVE Suricata) ;
+  « règle »      la règle porte elle-même les métadonnées ATT&CK (EVE Suricata, meta Yara) ;
   « catalogue »  la détection est connue d'Ocellane (SID maison, notice Zeek, balise,
                  règle Grafana) et rattachée ici ;
   « déduit »     règle tierce sans métadonnées : rattachement par sa classe (classtype)
-                 ou le préfixe de sa signature. Approximatif, affiché comme tel.
+                 ou le préfixe de sa signature ; règle Yara tierce : fichier malveillant
+                 transféré (T1105). Approximatif, affiché comme tel.
 
 Fonctions pures, sans Elasticsearch (sauf `observed`) : `classify(alert)` renvoie
 (tactique, technique), `enrich(alert)` complète l'alerte normalisée. Les noms de tactique
@@ -56,6 +57,13 @@ TECHNIQUES = {
     "T1595.002": ("Active Scanning: Vulnerability Scanning",           "Recherche de vulnérabilités",            "Reconnaissance"),
     "T1190":     ("Exploit Public-Facing Application",                "Exploitation d'un service exposé",       "Initial Access"),
     "T1189":     ("Drive-by Compromise",                              "Compromission par navigation",           "Initial Access"),
+    "T1566.001": ("Phishing: Spearphishing Attachment",               "Pièce jointe piégée",                    "Initial Access"),
+    "T1059.001": ("Command and Scripting Interpreter: PowerShell",    "Commandes PowerShell",                   "Execution"),
+    "T1059.004": ("Command and Scripting Interpreter: Unix Shell",    "Commandes shell Unix",                   "Execution"),
+    "T1204.002": ("User Execution: Malicious File",                   "Ouverture d'un fichier piégé",           "Execution"),
+    "T1505.003": ("Server Software Component: Web Shell",             "Webshell",                               "Persistence"),
+    "T1036.007": ("Masquerading: Double File Extension",              "Double extension de fichier",            "Defense Evasion"),
+    "T1218.005": ("System Binary Proxy Execution: Mshta",             "Exécution par mshta (HTA)",              "Defense Evasion"),
     "T1110":     ("Brute Force",                                      "Force brute",                            "Credential Access"),
     "T1110.001": ("Brute Force: Password Guessing",                   "Devinette de mots de passe",             "Credential Access"),
     "T1040":     ("Network Sniffing",                                 "Écoute du réseau",                       "Credential Access"),
@@ -71,6 +79,7 @@ TECHNIQUES = {
     "T1071":     ("Application Layer Protocol",                       "Protocole applicatif",                   "Command and Control"),
     "T1071.001": ("Application Layer Protocol: Web Protocols",        "Canal sur HTTP(S)",                      "Command and Control"),
     "T1071.004": ("Application Layer Protocol: DNS",                  "Canal sur DNS",                          "Command and Control"),
+    "T1105":     ("Ingress Tool Transfer",                            "Transfert d'outil malveillant",          "Command and Control"),
     "T1090.003": ("Proxy: Multi-hop Proxy",                           "Relais en cascade (Tor…)",               "Command and Control"),
     "T1568.002": ("Dynamic Resolution: Domain Generation Algorithms", "Domaines générés (DGA)",                 "Command and Control"),
     "T1571":     ("Non-Standard Port",                                "Port non standard",                      "Command and Control"),
@@ -152,6 +161,16 @@ DETECTIONS = [
     ("beacon", "beaconing",       "Communication périodique (balise)",  "T1071", None),
     ("beacon", "long_connection", "Connexion anormalement longue",      "T1571", None),
     ("beacon", "dns_tunneling",   "Tunnel DNS (requêtes encodées)",     "T1071.004", None),
+    # Yara — yara/rules/ocellane/ocellane.yar (SID 3000001-3000999, meta mitre_* aussi dans la règle)
+    ("yara", "3000001", "Fichier de test antivirus EICAR",              None, None),
+    ("yara", "3000002", "Commande PowerShell encodée",                  "T1059.001", None),
+    ("yara", "3000003", "Document Office à macro automatique",          "T1566.001", None),
+    ("yara", "3000004", "PDF à contenu actif (JavaScript, lancement)",  "T1204.002", None),
+    ("yara", "3000005", "Webshell PHP",                                 "T1505.003", None),
+    ("yara", "3000006", "Application HTA qui lance des commandes",      "T1218.005", None),
+    ("yara", "3000007", "Exécutable à double extension",                "T1036.007", None),
+    ("yara", "3000008", "Logiciel de minage",                           "T1496", None),
+    ("yara", "3000009", "Script de shell inversé",                      "T1059.004", None),
     # Grafana — grafana/provisioning/alerting/rules.yaml (labels mitre_*)
     ("grafana", "ocellane-zeek-portscan",      "Alerte « Scan de ports »",             "T1046", None),
     ("grafana", "ocellane-zeek-dga",           "Alerte « Domaines à forte entropie »", "T1568.002", None),
@@ -163,7 +182,7 @@ DETECTIONS = [
 
 SOURCE_LABELS = {
     "snort": "Snort", "suricata": "Suricata", "zeek": "Zeek",
-    "beacon": "beacon-detect", "grafana": "Grafana",
+    "beacon": "beacon-detect", "yara": "Yara", "grafana": "Grafana",
 }
 
 _CATALOG = {(d[0], d[1]): d for d in DETECTIONS}
@@ -228,7 +247,7 @@ def _resolve(alert):
         return tactic or (known[2] if known else None), tech, "règle"
 
     # 2. Catalogue d'Ocellane : SID maison, notice Zeek, type de balise, règle Grafana.
-    if engine in ("snort", "suricata"):
+    if engine in ("snort", "suricata", "yara"):
         key = _sid(alert)
     else:
         key = str(alert.get("signature") or alert.get("note") or alert.get("detection_type")
@@ -248,6 +267,10 @@ def _resolve(alert):
         if tech:
             return TECHNIQUES[tech][2], tech, "déduit"
 
+    # Règle Yara tierce sans métadonnées : un fichier malveillant a traversé le réseau.
+    if engine == "yara" and not tactic:
+        return TECHNIQUES["T1105"][2], "T1105", "déduit"
+
     # Tactique seule dans la règle, sans technique.
     if tactic:
         return tactic, None, "règle"
@@ -260,7 +283,8 @@ def classify(alert):
 
     `alert` est une alerte de es_client (engine snort/suricata, sid ou rule, signature,
     category, mitre_tactic, mitre_tech), ou {"engine": "zeek", "signature": note Zeek},
-    {"engine": "beacon", "signature": detection_type}, {"engine": "grafana", "signature": uid}."""
+    {"engine": "beacon", "signature": detection_type}, {"engine": "grafana", "signature": uid},
+    ou une correspondance Yara {"engine": "yara", "sid", "mitre_tech", "mitre_tactic"}."""
     tactic, tech, _ = _resolve(alert)
     return tactic, tech
 
@@ -401,5 +425,19 @@ def observed(hours=24):
     # beacon-detect.
     for kind, n in terms("ocellane-beacons-*", {"bool": {"filter": [since]}}, "detection_type.keyword"):
         add(classify({"engine": "beacon", "signature": kind})[1], n)
+
+    # Yara (yara-scan) : par SID et technique portée par la règle.
+    body = {"size": 0, "query": sur_q, "aggs": {"k": {"multi_terms": {"size": 500, "terms": [
+        {"field": "alert.signature_id"},
+        {"field": "alert.metadata.mitre_technique_id.keyword", "missing": ""},
+    ]}}}}
+    try:
+        r = es_client._es("/yara-*/_search?ignore_unavailable=true&allow_no_indices=true", body)
+        r.raise_for_status()
+        for b in r.json().get("aggregations", {}).get("k", {}).get("buckets", []):
+            sid, tech = (list(b["key"]) + ["", ""])[:2]
+            add(classify({"engine": "yara", "sid": sid, "mitre_tech": tech or None})[1], b["doc_count"])
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"yara-* : {str(e)[:80]}")
 
     return counts, ("; ".join(errors) if errors else None)

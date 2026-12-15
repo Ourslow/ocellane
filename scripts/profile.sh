@@ -4,7 +4,7 @@
 # scripts/profile.sh — Profils de déploiement Ocellane (docs/profils.md)
 #
 #   lite  pilote PME : Zeek + Suricata, NetFlow, Elasticsearch, Grafana, Prometheus,
-#         Blackbox, beacon-detect, portail (+ Caddy avec --public-url)
+#         Blackbox, beacon-detect, yara-scan, portail (+ Caddy avec --public-url)
 #   full  complet : lite + Kibana + n8n ; options à la carte avec --with
 #   lab   labo / formation : tous les services
 #

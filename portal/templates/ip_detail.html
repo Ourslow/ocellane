@@ -242,6 +242,8 @@
             <td>
               {% if a.engine == 'suricata' %}
                 <span class="badge engine-suricata">Suricata</span>
+              {% elif a.engine == 'yara' %}
+                <span class="badge engine-yara">Yara</span>
               {% else %}
                 <span class="badge engine-snort">Snort</span>
               {% endif %}

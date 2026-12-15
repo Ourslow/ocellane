@@ -294,6 +294,14 @@ sim-fast:
 update-intel:
 	bash update-intel.sh
 
+# Règles Yara tierces (licences compatibles AGPL, yara/sources.conf) → yara/rules/vendor/ ; docs/yara.md
+yara-update:
+	@bash scripts/update-yara-rules.sh
+
+# Contrôle des règles Yara (maison, tierces, locales) : compilation dans l'image yara-scan
+yara-check:
+	@docker compose run --rm --no-deps -T yara-scan python yara_scan.py --check
+
 # Index SID → CVE des règles chargées par Snort et Suricata (portal/data/cve/rules-index.json),
 # pour afficher la vulnérabilité visée par une alerte. À relancer après une mise à jour des règles.
 cve-index:
@@ -410,6 +418,8 @@ help:
 	@echo "  make sim-fast        Simuler 1h de trafic rapide"
 	@echo ""
 	@echo "  make update-intel    Mettre à jour les listes threat intel Zeek"
+	@echo "  make yara-update     Mettre à jour les règles Yara tierces (fichiers extraits)"
+	@echo "  make yara-check      Compiler les règles Yara et afficher le résumé"
 	@echo "  make setup-geoip     Initialiser le pipeline GeoIP Elasticsearch"
 	@echo "  make llm-pull        Télécharger le modèle IA local (Ollama, défaut: mistral)"
 	@echo "  make health          Health check des services du profil (coloré, exit code 0/1/2)"

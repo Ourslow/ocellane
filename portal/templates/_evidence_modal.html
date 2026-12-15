@@ -70,7 +70,9 @@ function sevBadge(sev) {
 }
 
 function engBadge(engine) {
-  return engine === 'suricata' ? '<span class="badge engine-suricata">Suricata</span>' : '<span class="badge engine-snort">Snort</span>';
+  if (engine === 'suricata') return '<span class="badge engine-suricata">Suricata</span>';
+  if (engine === 'yara') return '<span class="badge engine-yara">Yara</span>';
+  return '<span class="badge engine-snort">Snort</span>';
 }
 
 function flowTable(f) {

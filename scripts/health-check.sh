@@ -185,7 +185,7 @@ check_elasticsearch() {
 
 check_es_retention() {
   local body pol
-  body=$(es_query "/zeek-*,snort-*,suricata-*,netflow-*,ocellane-beacons-*,ocellane-autoblock-*/_ilm/explain?only_managed=false")
+  body=$(es_query "/zeek-*,snort-*,suricata-*,yara-*,netflow-*,ocellane-beacons-*,ocellane-autoblock-*/_ilm/explain?only_managed=false")
   if [ -z "$body" ]; then
     report_service "Rétention ES" "warn" "état ILM indisponible"
     return
@@ -463,6 +463,7 @@ when crowdsec "CrowdSec" check_crowdsec
 # --- Containers Docker (inspect) ---
 when autoblock     "Autoblock"     check_docker_container "Autoblock"     "ocellane-autoblock"
 when beacon-detect "Beacon-detect" check_docker_container "Beacon-detect" "ocellane-beacon-detect"
+when yara-scan     "Yara"          check_docker_container "Yara"          "ocellane-yara-scan"
 when zeek          "Zeek"          check_docker_container "Zeek"          "ocellane-zeek"
 when snort         "Snort"         check_docker_container "Snort"         "ocellane-snort"
 when suricata      "Suricata"      check_docker_container "Suricata"      "ocellane-suricata"

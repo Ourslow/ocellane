@@ -27,6 +27,11 @@ jobs:
             make -n "$t" >/dev/null || { echo "make -n $t : ERREUR"; exit 1; }
           done
           echo "Makefile OK"
+      - name: Règles Yara (compilation + tests du service yara-scan)
+        run: |
+          pip install -r yara-scan/requirements.txt
+          python3 yara-scan/yara_scan.py --check --strict --rules yara/rules
+          pytest tests/test_yara.py
 
   stack:
     name: Stack — compose, Prometheus, shell

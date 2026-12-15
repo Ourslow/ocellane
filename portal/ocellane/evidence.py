@@ -170,9 +170,9 @@ def pair_activity(a, b, ts):
                 "minimum_should_match": 1,
             }},
             "_source": ["@timestamp", "timestamp", "src_ip", "dest_ip", "src_addr", "dst_addr",
-                        "alert", "msg", "class", "priority", "event_type", "community_id"],
+                        "alert", "msg", "class", "priority", "event_type", "community_id", "file", "yara"],
         }
-        out["alerts"] = [es_client._normalize(h) for h in _search("suricata-*,snort-*", alerts_body)]
+        out["alerts"] = [es_client._normalize(h) for h in _search(es_client.ALERT_INDICES, alerts_body)]
     except Exception as e:
         return out, str(e)[:120]
     return out, None

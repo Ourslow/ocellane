@@ -984,6 +984,7 @@ body.nav-rail .nav-rail-btn .bi { transform: rotate(180deg); }
 /* Moteurs IDS */
 .engine-suricata { background: rgba(56,189,248,.15); color: var(--suricata); font-size: .72rem; border: 1px solid rgba(56,189,248,.3); }
 .engine-snort    { background: rgba(255,84,112,.15);  color: var(--snort);    font-size: .72rem; border: 1px solid rgba(255,84,112,.3); }
+.engine-yara     { background: rgba(234,179,8,.15);   color: #eab308;          font-size: .72rem; border: 1px solid rgba(234,179,8,.3); }
 
 /* MITRE ATT&CK */
 .mitre-badge {
