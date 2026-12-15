@@ -37,7 +37,7 @@ PUBLIC_KEYS = {
 PRO_FEATURES = {
     "ia": "Assistant IA (explications, narration PCAP, résumé exécutif)",
     "reports": "Rapports PDF planifiables",
-    "compliance": "Conformité NIS2 / NIST / ANSSI / ISO 27001",
+    "compliance": "Conformité NIS2 / NIST / ANSSI / ISO 27001, rapport de conformité mensuel",
     "itsm": "Intégration ITSM (ServiceNow, Jira)",
     "rbac": "Comptes nominatifs et rôles",
     "evidence": "Dossier de preuves exporté (PDF, journaux, PCAP, empreintes)",
