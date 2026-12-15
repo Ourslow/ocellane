@@ -5,6 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions : [S
 ## Non publié
 
 ### Ajouté
+- **Rapport de conformité mensuel automatique (édition Pro).** Le rapport du mois précédent peut être produit le 1er de chaque mois et annoncé sur un webhook ; chaque rapport signale ce qui a progressé ou reculé depuis le mois d'avant. Voir [docs/rapport-conformite.md](docs/rapport-conformite.md).
 - **Rapport de conformité mensuel (édition Pro).** Chaque mois, un rapport PDF montre, mesure par mesure de NIS2 (art. 21.2) et contrôle par contrôle de l'ISO/IEC 27001:2022, ce que la sonde a réellement mesuré, avec un statut et ses limites ; les chiffres d'un mois terminé sont figés et signés par la sonde. Voir [docs/rapport-conformite.md](docs/rapport-conformite.md). Rien ne change en Community.
 - **Actions MCP (édition Pro).** Un assistant IA peut demander un dossier de preuves ou un brouillon de ticket, et, si l'administrateur l'autorise, le blocage d'une adresse publique ou un automatisme de sa liste ; rien ne s'exécute sans la validation d'une personne dans le portail. Le point d'accès `/mcp` de la Community reste en lecture seule, et le serveur MCP accepte un second point d'accès déclaré par une extension. Voir [docs/mcp-actions.md](docs/mcp-actions.md).
 - **Lot de sondes préconfigurées (édition Pro).** La console du parc prépare un fichier de réponses par sonde : la machine virtuelle qui le trouve à son premier démarrage s'installe sans assistant et se rattache à la console. Voir [docs/lot-de-sondes.md](docs/lot-de-sondes.md).

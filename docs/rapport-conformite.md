@@ -26,6 +26,30 @@ Clé de licence : `compliance` (la même que la page *Conformité* ; `reports` n
 - **En données** : `GET /api/compliance/report?period=2026-11` renvoie les chiffres, leur empreinte
   SHA-256, la signature et la clé publique de la sonde.
 
+## Génération automatique
+
+Dans `.env` :
+
+```bash
+COMPLIANCE_MONTHLY=true          # désactivé par défaut
+COMPLIANCE_MONTHLY_HOUR=6        # heure UTC, le 1er du mois
+COMPLIANCE_WEBHOOK_URL=          # facultatif : message à la fin de la génération
+```
+
+Le 1er de chaque mois, à partir de l'heure prévue, le portail fige le mois précédent, en fait un PDF
+dans `reports/` (historique de la page *Rapports PDF*) et poste sur le webhook un message
+`{"text": …, "period": …, "summary": …, "sha256": …}` (même champ `text` que les autres alertes du
+portail). Si le portail était arrêté le 1er, la génération se fait au démarrage suivant. Elle n'a
+lieu qu'une fois par mois, même avec plusieurs processus du portail. Sans `wkhtmltopdf` sur la
+sonde, les chiffres sont quand même figés et l'historique indique l'échec du PDF, à refaire depuis
+la page *Conformité*.
+
+## Comparaison avec le mois précédent
+
+Quand le mois précédent est figé sur la sonde, le rapport rappelle ses totaux dans la synthèse et
+signale, exigence par exigence, ce qui a progressé ou reculé. Le mois précédent n'est jamais
+recalculé pour la comparaison.
+
 Le mois en cours est **provisoire** (bandeau sur le rapport) : ses chiffres bougent jusqu'à la fin
 du mois.
 
