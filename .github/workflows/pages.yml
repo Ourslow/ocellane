@@ -61,7 +61,10 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
           export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
-          "$NODE_PATH/.bin/playwright" install --with-deps chromium
+          # --with-deps lance « apt-get update », qui échoue dès qu'un dépôt tiers du runner ne répond
+          # pas. Le runner a déjà les bibliothèques système : on se rabat alors sur le navigateur seul.
+          "$NODE_PATH/.bin/playwright" install --with-deps chromium \
+            || "$NODE_PATH/.bin/playwright" install chromium
           node scripts/demo/snapshot.js build http://127.0.0.1:5050 site/demo "$DEMO_PATH"
           node scripts/demo/snapshot.js check site/demo "$DEMO_PATH"
       - name: Journaux de la démonstration (en cas d'échec)
