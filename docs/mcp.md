@@ -119,5 +119,7 @@ Avec un modèle local (Ollama), aucune donnée ne quitte la sonde et la pseudony
 - `portal/tests/test_mcp.py` : outils sur Elasticsearch simulé, transport HTTP et jeton.
 
 Ajouter un outil : une fonction décorée `@guarded` dans `mcp_tools.py`, ajoutée à `TOOLS`, avec une
-docstring qui dit au modèle à quelle question elle répond. Les outils qui agissent (créer un incident,
-bloquer une IP) relèvent de l'édition Pro.
+docstring qui dit au modèle à quelle question elle répond. Les outils qui agissent relèvent de
+l'édition Pro : ils ne font que déposer une demande, qu'une personne valide dans le portail, et sont
+servis sur un point d'accès à part avec son propre jeton ([Actions MCP](mcp-actions.md)). Le point
+d'accès `/mcp` reste en lecture seule.

@@ -43,6 +43,7 @@ PRO_FEATURES = {
     "evidence": "Dossier de preuves exporté (PDF, journaux, PCAP, empreintes)",
     "inventory": "Registre des équipements, alerte sur un équipement inconnu, rapport d'inventaire",
     "fleet": "Parc de sondes (console multi-sondes)",
+    "mcp_actions": "Actions MCP soumises à validation (assistants IA)",
     "support": "Support éditeur",
 }
 GRACE_DAYS = 30

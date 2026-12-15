@@ -5,6 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions : [S
 ## Non publié
 
 ### Ajouté
+- **Actions MCP (édition Pro).** Un assistant IA peut demander un dossier de preuves ou un brouillon de ticket ; rien ne s'exécute sans la validation d'une personne dans le portail. Le point d'accès `/mcp` de la Community reste en lecture seule, et le serveur MCP accepte un second point d'accès déclaré par une extension. Voir [docs/mcp-actions.md](docs/mcp-actions.md).
 - **Lot de sondes préconfigurées (édition Pro).** La console du parc prépare un fichier de réponses par sonde : la machine virtuelle qui le trouve à son premier démarrage s'installe sans assistant et se rattache à la console. Voir [docs/lot-de-sondes.md](docs/lot-de-sondes.md).
 - **Ticket pour un équipement inconnu (édition Pro).** Le registre des équipements peut ouvrir un ticket pour chaque équipement inconnu, à la demande ou automatiquement. Voir [docs/registre-equipements.md](docs/registre-equipements.md).
 - **Parc de sondes (édition Pro).** L'édition Pro peut réunir l'état de plusieurs sondes sur une console : chaque sonde lui envoie un résumé de compteurs en HTTPS sortant, sans adresse ni nom de machine. Voir [docs/console-multi-sondes.md](docs/console-multi-sondes.md).
