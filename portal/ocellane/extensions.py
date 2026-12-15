@@ -55,6 +55,7 @@ class ExtensionAPI:
         self.status_providers = {}    # nom → callable() ; résultat exposé en `ext.<nom>` sur /status
         self.globals = {}             # variables de template fournies par l'extension
         self.background_tasks = []    # (nom, callable, intervalle en secondes) — lancées par le portail
+        self.brand_provider = None    # callable() → marque affichée (dict partiel) ou None
 
     # ── Déclaration ────────────────────────────────────────────────────────
     def describe(self, name, version, features=()):
@@ -86,6 +87,26 @@ class ExtensionAPI:
         """Variable de template (globale) — ex. ai_enabled."""
         self.globals[name] = value
 
+    def set_brand_provider(self, fn):
+        """Marque affichée par le portail et ses rapports (nom, logo, couleur, contact) : fn() retourne
+        un dict partiel (clés de default_brand) ou None pour garder celle du produit."""
+        self.brand_provider = fn
+
+    def brand(self):
+        """Marque courante : celle du produit, complétée par le fournisseur de l'extension s'il y en a un."""
+        out = default_brand(self.config)
+        if self.brand_provider is None:
+            return out
+        try:
+            custom = self.brand_provider()
+        except Exception as exc:   # noqa: BLE001 — une marque illisible ne doit pas casser une page
+            log.warning("extension %s : marque illisible : %s", self.name, exc)
+            return out
+        if custom:
+            out.update({k: v for k, v in custom.items() if k in out and v})
+            out["custom"] = True
+        return out
+
     def set_user_store(self, store):
         """Comptes nominatifs : magasin interrogé avant le compte d'amorçage (ocellane.users)."""
         from ocellane import users as nw_users
@@ -102,6 +123,14 @@ class ExtensionAPI:
                 log.warning("extension %s : fournisseur de statut %s en erreur : %s", self.name, name, exc)
                 out[name] = None
         return out
+
+
+def default_brand(config):
+    """Marque du produit. Une extension peut la remplacer (set_brand_provider) ; la mention du
+    logiciel et le lien vers son code source restent affichés dans tous les cas (AGPL)."""
+    return {"name": config.PRODUCT_NAME, "tagline": config.PRODUCT_TAGLINE, "logo_url": None,
+            "accent": None, "accent_deep": None, "support_email": "", "support_phone": "", "footer": "",
+            "custom": False}
 
 
 # État exposé au reste du portail (page Statut, make license-status, tests).
@@ -177,7 +206,7 @@ def load(app, *, login_required, admin_required, pro_required, config, enabled=N
     def _inject_extension():
         return {"ai_enabled": False, "evidence_pack_enabled": False, **api_obj.globals,
                 "ext_nav": api_obj.nav, "ext_commands": api_obj.commands,
-                "ext_partials": api_obj.partials, "pro_ext": dict(STATE)}
+                "ext_partials": api_obj.partials, "pro_ext": dict(STATE), "brand": api_obj.brand()}
 
     return api_obj
 

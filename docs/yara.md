@@ -94,7 +94,7 @@ précédent d'un seul coup ; une source en échec (réseau, archive, aucune règ
 l'ancien jeu en place. La licence de la source et l'origine de l'archive (adresse, empreinte
 SHA-256, date) sont copiées dans `yara/rules/vendor/<source>/LICENSE` et `SOURCE`.
 
-Source fournie : les règles publiques de ReversingLabs (licence MIT), plus d'une centaine de
+Source fournie : un jeu de règles publiques sous licence MIT, plus d'une centaine de
 règles de familles connues (rançongiciels, chevaux de Troie, voleurs d'identifiants, exploits). Les jeux sous GPL-2.0
 seule, sous Elastic License ou réservés à un usage non commercial ne sont pas acceptés.
 

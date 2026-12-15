@@ -1,0 +1,12 @@
+{# Couleur de la marque (extension) : remplace l'accent du thème. Rien sans marque personnalisée. #}
+{% if brand and brand.accent %}
+<style>
+  :root, [data-bs-theme] {
+    --accent: {{ brand.accent }}; --accent-bright: {{ brand.accent }}; --accent-deep: {{ brand.accent_deep or brand.accent }};
+    --accent-soft: {{ brand.accent }}1f; --accent-line: {{ brand.accent }}61; --accent-glow: {{ brand.accent }}47;
+    --bs-primary: {{ brand.accent_deep or brand.accent }}; --link: {{ brand.accent }};
+  }
+  .btn-primary { --bs-btn-bg: {{ brand.accent_deep or brand.accent }}; --bs-btn-border-color: {{ brand.accent_deep or brand.accent }};
+                 --bs-btn-hover-bg: {{ brand.accent_deep or brand.accent }}; --bs-btn-hover-border-color: {{ brand.accent }}; }
+</style>
+{% endif %}

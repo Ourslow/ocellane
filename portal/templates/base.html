@@ -18,7 +18,7 @@
       } catch (e) {}
     })();
   </script>
-  <title>{% block title %}Ocellane{% endblock %}</title>
+  <title>{% filter replace("Ocellane", brand.name if brand else "Ocellane") %}{% block title %}Ocellane{% endblock %}{% endfilter %}</title>
 
   {# Favicon — copie de brand/favicon.svg #}
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
@@ -29,6 +29,7 @@
   <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  {% include "_brand_style.html" %}
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -48,10 +49,11 @@
 {% endfor %}
 {%- endmacro %}
     <a href="{{ url_for('dashboard') }}" class="sidebar-brand">
-      <span class="brand-mark"><img src="{{ url_for('static', filename='img/logo-mark.svg') }}" alt="" width="36" height="36"></span>
+      <span class="brand-mark"{% if brand and brand.logo_url %} style="background:none;box-shadow:none"{% endif %}><img src="{{ brand.logo_url if brand and brand.logo_url else url_for('static', filename='img/logo-mark.svg') }}" alt="" width="36" height="36" style="object-fit:contain"></span>
       <span class="brand-text">
-        <span class="brand-name">Ocellane</span>
-        <span class="brand-tag d-block" data-i18n="brand_tag">Observabilité réseau</span>
+        <span class="brand-name">{{ brand.name if brand else 'Ocellane' }}</span>
+        {% if brand and brand.custom %}<span class="brand-tag d-block">{{ brand.tagline }}</span>
+        {% else %}<span class="brand-tag d-block" data-i18n="brand_tag">Observabilité réseau</span>{% endif %}
       </span>
     </a>
 
@@ -249,6 +251,11 @@
       <span class="sidebar-footer-host" title="{{ proxmox_host or '' }}">
         <i class="bi bi-hdd-network me-1"></i>{{ proxmox_host if proxmox_host is defined and proxmox_host else '—' }}
       </span>
+      {% if brand and brand.custom %}
+      <span class="small text-muted d-block" title="{{ brand.support_email }} {{ brand.support_phone }}">
+        {% if brand.support_email %}<a href="mailto:{{ brand.support_email }}" class="text-muted">Support</a> · {% endif %}<a href="{{ product.url }}" class="text-muted" target="_blank" rel="noopener noreferrer">{{ product.name }}</a>
+      </span>
+      {% endif %}
       <button class="nav-rail-btn" id="nav-rail-toggle" title="Réduire / étendre le menu">
         <i class="bi bi-chevron-double-left"></i>
       </button>

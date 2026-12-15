@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Connexion — Ocellane</title>
+  <title>Connexion — {{ brand.name if brand else 'Ocellane' }}</title>
 
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
 
@@ -12,15 +12,16 @@
   <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  {% include "_brand_style.html" %}
 </head>
 <body class="login-body">
   <div class="login-box">
 
     <!-- Marque + titre -->
     <div class="text-center mb-4">
-      <div class="login-mark mb-3"><img src="{{ url_for('static', filename='img/logo-mark.svg') }}" alt="" width="56" height="56"></div>
-      <h4 class="fw-bold mb-0">Ocellane</h4>
-      <p class="text-muted small mb-0">{{ product.tagline }}</p>
+      <div class="login-mark mb-3"{% if brand and brand.logo_url %} style="background:none;box-shadow:none"{% endif %}><img src="{{ brand.logo_url if brand and brand.logo_url else url_for('static', filename='img/logo-mark.svg') }}" alt="" width="56" height="56" style="object-fit:contain"></div>
+      <h4 class="fw-bold mb-0">{{ brand.name if brand else 'Ocellane' }}</h4>
+      <p class="text-muted small mb-0">{{ brand.tagline if brand else product.tagline }}</p>
     </div>
 
     <!-- Carte de connexion -->
@@ -75,7 +76,13 @@
     </div>
 
     <p class="text-center version-tag mt-3">
+      {% if brand and brand.custom %}
+      {% if brand.support_email or brand.support_phone %}Support : {{ brand.support_email }}{% if brand.support_email and brand.support_phone %} · {% endif %}{{ brand.support_phone }}<br>{% endif %}
+      Propulsé par {{ product.name }} {{ product.version }} · {{ product.license }} ·
+      <a href="{{ product.url }}" class="text-muted" target="_blank" rel="noopener noreferrer">code source</a>
+      {% else %}
       Ocellane {{ product.version }} · {{ product.license }}
+      {% endif %}
     </p>
   </div>
 </body>

@@ -56,6 +56,7 @@ fournit :
 | `api.add_status_provider(nom, fn)` | donnée calculée pour la page *Statut*, exposée en `ext.<nom>` aux fragments ; une erreur ne masque pas les autres cartes |
 | `api.add_background_task(nom, fn, secondes)` | tâche périodique exécutée dans un thread du portail (une erreur est journalisée, la tâche continue) |
 | `api.provide(nom, valeur)` | variable de template globale (ex. `ai_enabled`, lue par les boutons ✨ des pages Community ; `evidence_pack_enabled`, lue par la fenêtre *Preuves*) |
+| `api.set_brand_provider(fn)` | marque affichée (`brand` dans les templates : nom, accroche, logo, couleur, contact, pied de page) ; `fn()` retourne un dict partiel ou None. Sans fournisseur, la marque est celle du produit. La mention du logiciel et le lien vers son code source restent affichés |
 | `api.login_required`, `api.admin_required`, `api.pro_required(fonction)` | les décorateurs du portail — `pro_required` répond 402 sans licence quand `LICENSE_ENFORCE=true` |
 | `api.config`, `api.app` | configuration du portail et application Flask |
 
@@ -63,7 +64,7 @@ Les URL des fonctions Pro sont stables (`/api/explain`, `/api/summary`,
 `/api/pcap-analysis/explain`, `/reports`, `/api/reports/generate`, `/compliance`, `/api/evidence/pack`) : les templates
 Community les appellent directement et n'ont pas à savoir qui les sert.
 
-## 4. Ce que fournit `ocellane_pro` (0.20.0)
+## 4. Ce que fournit `ocellane_pro` (0.21.0)
 
 | Fonction (`PRO_FEATURES`) | Module | Contenu |
 |---|---|---|
@@ -78,7 +79,7 @@ Community les appellent directement et n'ont pas à savoir qui les sert.
 | `chains` | `attack_chains.py`, `templates/pro/chains.html`, `chain.html` | chaînes d'attaque par hôte : alertes d'un hôte interne sur 24 h à 7 j rangées en cinq étapes (reconnaissance, accès, contrôle, mouvement latéral, exfiltration) à partir des tactiques MITRE ATT&CK, score de 0 à 100, campagnes (adresse externe commune), dossier de preuves de la chaîne, lien depuis la page *Incidents* (`attack_chains_enabled`, `chain_hosts`) ; analyse de fond qui annonce chaque progression (journal, webhook, ticket automatique), section du rapport exécutif, outil MCP de lecture `attack_chains` (`docs/chaines-attaque.md`) |
 | `siem` | `siem_export.py`, `templates/pro/siem.html`, `_status_siem.html` | export des alertes vers un SIEM : syslog RFC 5424 sur TLS, TCP ou UDP, message CEF ou JSON (ECS), curseur qui n'avance qu'après un envoi réussi, message de test, ligne de la page Statut (`docs/export-siem.md`) |
 | `vulns` | `vuln_exposure.py`, `templates/pro/vulns.html`, `_status_vulns.html` | exposition réelle aux exploits : pour chaque alerte dont la règle cite une CVE (`ocellane.cve`, Community) et qui vise un équipement interne, verdict « exposé », « version corrigée » ou « à vérifier » à partir des versions vues par l'inventaire passif ; catalogue local CVE et liste KEV (`portal/data/cve/catalog.json`) importé depuis des fichiers ou mis à jour en ligne sur demande, ligne de la page Statut (`docs/exposition-cve.md`) |
-| `msp` | `msp.py`, `templates/pro/msp_customers.html`, `client_base.html`, `client_denied.html` | mode prestataire : fiches clients du parc (reprise des anciens libellés), comptes limités à leurs clients (techniciens, comptes clients en lecture seule), refus par défaut de toute page hors du parc, `/auth/check` refusé, espace client sans menu du portail (`docs/mode-prestataire.md`) |
+| `msp` | `msp.py`, `brand.py`, `templates/pro/msp_customers.html`, `brand.html`, `client_base.html`, `client_denied.html`, `_brand_header.html`, `_brand_footer.html` | mode prestataire : fiches clients du parc (reprise des anciens libellés), comptes limités à leurs clients (techniciens, comptes clients en lecture seule), refus par défaut de toute page hors du parc, `/auth/check` refusé, espace client sans menu du portail ; marque blanche (nom, logo, couleur, contact) sur le portail, la connexion et les PDF, diffusée de la console aux sondes (`docs/mode-prestataire.md`) |
 | `itsm` | `scripts/itsm-sync.py`, `n8n-servicenow.json`, `n8n-jira.json` | synchronisation des tickets vers ServiceNow / Jira, pièces jointes comprises (`docs/itsm-setup.md`) |
 
 Côté Community, ce qui est partagé par les deux éditions et reste dans `portal/` :

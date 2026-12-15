@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rapport Ocellane — {{ generated_at }}</title>
+  <title>Rapport {{ brand.name if brand else 'Ocellane' }} — {{ generated_at }}</title>
   {# Assets vendorés — la génération PDF headless (wkhtmltopdf) n'a pas besoin d'internet #}
   <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
@@ -13,6 +13,8 @@
       --accent:#3b5bdb; --cyan:#7c9bff; --navy:#0d1b2a;
       --crit:#cf222e; --med:#bf8700; --low:#6e7781; --ok:#1a7f37;
     }
+    {% if brand and brand.accent %}:root { --accent:{{ brand.accent_deep or brand.accent }}; --cyan:{{ brand.accent }}; }{% endif %}
+    .cover-brand img.brand-logo { height:30px; max-width:140px; object-fit:contain; background:#fff; border-radius:6px; padding:2px; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body {
       background:#eef2f6; color:var(--ink); font-size:.875rem;
@@ -172,7 +174,7 @@
 
 <!-- Barre actions (écran) -->
 <div class="print-bar no-print">
-  <span class="brand"><i class="bi bi-radar me-2"></i>Ocellane</span>
+  <span class="brand"><i class="bi bi-radar me-2"></i>{{ brand.name if brand else 'Ocellane' }}</span>
   <div class="d-flex gap-2">
     <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-light">
       <i class="bi bi-arrow-left me-1"></i>Retour
@@ -202,8 +204,9 @@
     <div class="d-flex justify-content-between align-items-start" style="position:relative;z-index:1">
       <div>
         <div class="cover-brand">
-          <span class="logo"><i class="bi bi-radar"></i></span>
-          <span>Ocellane · <span class="os">observabilité réseau</span></span>
+          {% if brand and brand.logo_url %}<img class="brand-logo" src="{{ brand.logo_url }}" alt="">
+          {% else %}<span class="logo"><i class="bi bi-radar"></i></span>{% endif %}
+          <span>{{ brand.name if brand else 'Ocellane' }} · <span class="os">{{ brand.tagline | lower if brand and brand.custom else 'observabilité réseau' }}</span></span>
         </div>
         <div class="cover-title">Rapport de sécurité réseau</div>
         <div class="cover-sub">Détection multi-moteurs — Zeek · Snort 3 · Suricata 7 · assistant IA local</div>
@@ -494,8 +497,13 @@
   </div><!-- /.report-body -->
 
   <div class="report-footer">
+    {% if brand and brand.custom %}
+    <span>{{ brand.footer or brand.name }}{% if brand.support_email %} — {{ brand.support_email }}{% endif %}{% if brand.support_phone %} — {{ brand.support_phone }}{% endif %}</span>
+    <span>Propulsé par {{ product.name }} {{ product.version }} — {{ product.license }} — {{ product.url | replace('https://', '') }}</span>
+    {% else %}
     <span><i class="bi bi-radar me-1"></i>Ocellane {{ product.version }} — {{ product.license }} — {{ product.url | replace('https://', '') }}</span>
     <span>Rapport généré par Ocellane — usage interne</span>
+    {% endif %}
   </div>
 </div>
 
