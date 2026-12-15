@@ -63,7 +63,7 @@ Les URL des fonctions Pro sont stables (`/api/explain`, `/api/summary`,
 `/api/pcap-analysis/explain`, `/reports`, `/api/reports/generate`, `/compliance`, `/api/evidence/pack`) : les templates
 Community les appellent directement et n'ont pas à savoir qui les sert.
 
-## 4. Ce que fournit `ocellane_pro` (0.9.0)
+## 4. Ce que fournit `ocellane_pro` (0.11.0)
 
 | Fonction (`PRO_FEATURES`) | Module | Contenu |
 |---|---|---|
@@ -74,7 +74,7 @@ Community les appellent directement et n'ont pas à savoir qui les sert.
 | `evidence` | `evidence_pack.py`, `templates/pro/evidence.html`, `evidence_summary.html` | dossier de preuves d'une alerte ou d'un incident : archive avec résumé PDF, journaux bruts, PCAP, empreintes SHA-256 signées par la sonde ; ticket avec le dossier en pièce jointe (`docs/dossier-preuves.md`) |
 | `inventory` | `inventory_pro.py`, `templates/pro/inventory_registry.html`, `inventory_report.html` | registre durable des équipements, alerte sur un équipement inconnu (portail, webhook, ticket à la demande ou automatique), journal des changements, rapport d'inventaire imprimable ou PDF (`docs/registre-equipements.md`) |
 | `fleet` | `fleet.py`, `provision.py`, `pro/firstboot/`, `templates/pro/fleet.html`, `fleet_probe.html`, `_status_fleet.html` | parc de sondes : une console reçoit le résumé (compteurs seulement) que chaque sonde appairée lui pousse en HTTPS sortant ; appairage par code à usage unique, jeton par sonde, nombre de sondes borné par la licence ; regroupement par client, fiche d'une sonde avec 7 jours d'historique, alerte sur une sonde muette, console seule en conteneurs (`pro/console/`) (`docs/console-multi-sondes.md`) ; lot de sondes préconfigurées : fichier de réponses par sonde, installation sans assistant et rattachement au premier démarrage (`docs/lot-de-sondes.md`) |
-| `mcp_actions` | `mcp_actions.py`, `templates/pro/mcp_actions.html` | actions MCP : un assistant IA dépose une demande (dossier de preuves, brouillon de ticket), une personne la valide sur la page *Actions demandées*, le portail l'exécute ; quatre verrous fermés par défaut, point d'accès et jeton séparés de la lecture, journal chaîné (`docs/mcp-actions.md`) |
+| `mcp_actions` | `mcp_actions.py`, `templates/pro/mcp_actions.html` | actions MCP : un assistant IA dépose une demande (dossier de preuves, brouillon de ticket ; au niveau 2, blocage ou déblocage d'une adresse publique par AutoBlock et automatisme pris dans la liste de l'administrateur, validés par un administrateur avec son mot de passe), une personne la valide sur la page *Actions demandées*, le portail l'exécute ; quatre verrous fermés par défaut, point d'accès et jeton séparés de la lecture, journal chaîné (`docs/mcp-actions.md`) |
 | `itsm` | `scripts/itsm-sync.py`, `n8n-servicenow.json`, `n8n-jira.json` | synchronisation des tickets vers ServiceNow / Jira, pièces jointes comprises (`docs/itsm-setup.md`) |
 
 Côté Community, ce qui est partagé par les deux éditions et reste dans `portal/` :

@@ -38,7 +38,7 @@ Tout est fermé par défaut. Quatre verrous doivent être ouverts, dans le `.env
 | Activation | `MCP_ACTIONS=on` | `off` |
 | Licence | clé `mcp_actions` ([Licence](licence.md)) | absente |
 | Jeton | `MCP_ACTIONS_TOKEN`, 32 caractères au moins, différent de `MCP_TOKEN` | vide |
-| Liste d'actions | `MCP_ACTIONS_ALLOW=evidence,ticket` | vide |
+| Liste d'actions | `MCP_ACTIONS_ALLOW=evidence,ticket` (les autres : voir « Niveau 2 » plus bas) | vide |
 
 ```bash
 python3 -c "import secrets; print(secrets.token_hex(32))"    # valeur de MCP_ACTIONS_TOKEN
@@ -64,7 +64,12 @@ s'appliquent).
 |---|---|---|
 | `request_evidence_pack` | le [dossier de preuves](dossier-preuves.md) d'une alerte | opérateur ou administrateur |
 | `request_ticket` | un brouillon de ticket pour une alerte, avec son dossier de preuves en pièce jointe ; priorité `critical`, `high`, `medium` ou `low` | opérateur ou administrateur |
+| `request_block_ip` | niveau 2 : le blocage temporaire d'une adresse publique | administrateur, avec son mot de passe |
+| `request_unblock_ip` | niveau 2 : la levée d'un blocage | administrateur, avec son mot de passe |
+| `request_workflow` | niveau 2 : un automatisme de la liste de l'administrateur, par son nom | administrateur, avec son mot de passe |
 | `action_status` | lecture : où en est une demande | |
+
+Un outil n'est proposé au modèle que si son action figure dans `MCP_ACTIONS_ALLOW`.
 
 L'alerte se désigne par son Community ID, ou par ses adresses source et destination (et son
 horodatage s'il est connu). Avec la pseudonymisation (`MCP_REDACT=internal`), le modèle donne des
@@ -74,6 +79,51 @@ Un brouillon de ticket part vers ServiceNow ou Jira par la [synchronisation habi
 pas au moment de la validation.
 
 États d'une demande : en attente, refusée, expirée, exécutée, en échec.
+
+## Niveau 2 : les actions sur le réseau
+
+Ces trois actions modifient le filtrage ou déclenchent un traitement hors de la sonde. Elles restent
+fermées tant que `MCP_ACTIONS_ALLOW` ne les nomme pas : `block_ip`, `unblock_ip`, `workflow`.
+
+Ce qui change par rapport au niveau 1 :
+
+- seul un **administrateur** peut décider, y compris refuser ; l'opérateur voit la demande ;
+- pour valider, l'administrateur **retape son mot de passe** ; un mot de passe faux laisse la demande
+  en attente et s'inscrit au journal d'authentification ;
+- la demande porte une étiquette rouge « niveau 2 : agit sur le réseau ».
+
+### Blocage et déblocage
+
+Le blocage passe par AutoBlock (`OCELLANE_AUTOBLOCK_URL`, jeton `AUTOBLOCK_WEBHOOK_SECRET`), comme un
+blocage manuel : même durée (`BLOCK_DURATION_MIN`), même plafond par heure, même mode essai
+(`AUTOBLOCK_DRY_RUN=true` simule, et la page le dit avant la validation). Le portail ne pose aucune
+règle lui-même.
+
+Une demande de blocage est refusée d'emblée pour :
+
+- une adresse interne, réservée, de liaison locale ou de diffusion ;
+- une adresse de `AUTOBLOCK_ALLOWLIST` ;
+- la sonde (`OCELLANE_PUBLIC_URL`), la console du parc, et les adresses de `MCP_ACTIONS_PROTECT`.
+
+Le contrôle est refait au moment de l'exécution, et AutoBlock applique en plus sa propre liste.
+Avant de valider, la page affiche le nombre d'alertes des dernières 24 heures qui impliquent
+l'adresse, leurs signatures, et un avertissement si aucune ne la concerne.
+
+AutoBlock n'agit que sur le trafic adressé à la sonde elle-même : ce blocage ne protège pas les
+autres machines du réseau.
+
+### Automatismes
+
+L'administrateur déclare les automatismes que le modèle peut demander :
+
+```bash
+MCP_ACTIONS_WORKFLOWS=isoler-poste=https://n8n.exemple.fr/webhook/abc,prevenir-astreinte=https://n8n.exemple.fr/webhook/def
+```
+
+Le modèle ne donne qu'un nom. Un nom hors liste est refusé ; il ne peut fournir ni adresse ni
+contenu. À la validation, le portail appelle l'adresse déclarée avec trois champs : l'identifiant de
+la demande, le nom de l'automatisme et le nom de la personne qui a validé. Le motif du modèle n'est
+pas transmis. Une redirection n'est pas suivie, et une réponse autre que 2xx compte comme un échec.
 
 ## Bornes
 
@@ -95,7 +145,7 @@ rompue à la ligne N »).
 | Demande | identifiant, action, paramètres réels, motif, expiration, canal, empreinte du jeton |
 | Rejet | action et paramètres reçus, raison du rejet |
 | Décision | validée ou refusée, par qui, son rôle, son commentaire |
-| Exécution | réussite ou échec, résultat (dossier, ticket), durée |
+| Exécution | réussite ou échec, résultat (dossier, ticket, adresse bloquée, automatisme), durée |
 
 Les rejets sont le signal à surveiller : un modèle manipulé ou un jeton qui a fuité y laissent leur
 trace. Le journal ne contient ni jeton ni mot de passe. Il est sauvegardé avec `portal/data`. Les
@@ -107,8 +157,8 @@ appels eux-mêmes restent tracés dans `portal/data/mcp.log`.
 - L'adresse du client MCP n'est pas enregistrée : le journal garde le canal (`http` ou `stdio`) et
   l'empreinte du jeton.
 - La sécurité repose sur l'attention de la personne qui valide.
-- Pas encore d'actions sur le réseau (blocage d'une adresse, automatismes) ni de notification à
-  l'arrivée d'une demande.
+- Un blocage en IPv6 dépend de ce qu'AutoBlock sait poser ; son refus est rendu tel quel.
+- Pas encore de notification à l'arrivée d'une demande.
 
 ## Code
 
