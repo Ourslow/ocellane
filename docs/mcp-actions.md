@@ -70,8 +70,9 @@ s'appliquent).
 | `request_unblock_ip` | niveau 2 : la levée d'un blocage | administrateur, avec son mot de passe |
 | `request_workflow` | niveau 2 : un automatisme de la liste de l'administrateur, par son nom | administrateur, avec son mot de passe |
 | `action_status` | lecture : où en est une demande | |
+| `attack_chains` | lecture : les [chaînes d'attaque](chaines-attaque.md) de la période, ou celle d'un hôte (clé de licence `chains`) | |
 
-Un outil n'est proposé au modèle que si son action figure dans `MCP_ACTIONS_ALLOW`.
+Un outil de demande n'est proposé au modèle que si son action figure dans `MCP_ACTIONS_ALLOW`.
 
 L'alerte se désigne par son Community ID, ou par ses adresses source et destination (et son
 horodatage s'il est connu). Avec la pseudonymisation (`MCP_REDACT=internal`), le modèle donne des

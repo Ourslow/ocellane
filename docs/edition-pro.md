@@ -52,7 +52,7 @@ fournit :
 | `api.register_blueprint(bp)` | routes et templates (préfixe de template `pro/` obligatoire pour ne jamais masquer ceux du portail) |
 | `api.add_nav(section, label, endpoint, icône, i18n=, admin_only=, blank=)` | entrée de menu latéral ; sections `obs`, `sec`, `report`, `infra` |
 | `api.add_command(label, url, icône, hint=, key=)` | entrée de la palette de commandes (Ctrl+K) |
-| `api.add_partial(slot, template)` | fragment inséré dans une page Community (slot `status` : cartes de la page *Statut*) |
+| `api.add_partial(slot, template)` | fragment inséré dans une page Community (slot `status` : cartes de la page *Statut* ; slot `report` : sections du rapport exécutif) |
 | `api.add_status_provider(nom, fn)` | donnée calculée pour la page *Statut*, exposée en `ext.<nom>` aux fragments ; une erreur ne masque pas les autres cartes |
 | `api.add_background_task(nom, fn, secondes)` | tâche périodique exécutée dans un thread du portail (une erreur est journalisée, la tâche continue) |
 | `api.provide(nom, valeur)` | variable de template globale (ex. `ai_enabled`, lue par les boutons ✨ des pages Community ; `evidence_pack_enabled`, lue par la fenêtre *Preuves*) |
@@ -63,7 +63,7 @@ Les URL des fonctions Pro sont stables (`/api/explain`, `/api/summary`,
 `/api/pcap-analysis/explain`, `/reports`, `/api/reports/generate`, `/compliance`, `/api/evidence/pack`) : les templates
 Community les appellent directement et n'ont pas à savoir qui les sert.
 
-## 4. Ce que fournit `ocellane_pro` (0.16.0)
+## 4. Ce que fournit `ocellane_pro` (0.17.0)
 
 | Fonction (`PRO_FEATURES`) | Module | Contenu |
 |---|---|---|
@@ -75,7 +75,7 @@ Community les appellent directement et n'ont pas à savoir qui les sert.
 | `inventory` | `inventory_pro.py`, `templates/pro/inventory_registry.html`, `inventory_report.html` | registre durable des équipements, alerte sur un équipement inconnu (portail, webhook, ticket à la demande ou automatique), journal des changements, rapport d'inventaire imprimable ou PDF (`docs/registre-equipements.md`) |
 | `fleet` | `fleet.py`, `provision.py`, `pro/firstboot/`, `templates/pro/fleet.html`, `fleet_probe.html`, `_status_fleet.html` | parc de sondes : une console reçoit le résumé (compteurs seulement) que chaque sonde appairée lui pousse en HTTPS sortant ; appairage par code à usage unique, jeton par sonde, nombre de sondes borné par la licence ; regroupement par client, fiche d'une sonde avec 7 jours d'historique, alerte sur une sonde muette, console seule en conteneurs (`pro/console/`) (`docs/console-multi-sondes.md`) ; lot de sondes préconfigurées : fichier de réponses par sonde, installation sans assistant et rattachement au premier démarrage (`docs/lot-de-sondes.md`) |
 | `mcp_actions` | `mcp_actions.py`, `templates/pro/mcp_actions.html` | actions MCP : un assistant IA dépose une demande (dossier de preuves, brouillon de ticket, décision sur un équipement du registre, rapport PDF ; au niveau 2, blocage ou déblocage d'une adresse publique par AutoBlock et automatisme pris dans la liste de l'administrateur, validés par un administrateur avec son mot de passe), une personne la valide sur la page *Actions demandées*, le portail l'exécute ; quatre verrous fermés par défaut, point d'accès et jeton séparés de la lecture, journal chaîné (`docs/mcp-actions.md`) |
-| `chains` | `attack_chains.py`, `templates/pro/chains.html`, `chain.html` | chaînes d'attaque par hôte : alertes d'un hôte interne sur 24 h à 7 j rangées en cinq étapes (reconnaissance, accès, contrôle, mouvement latéral, exfiltration) à partir des tactiques MITRE ATT&CK, score de 0 à 100, campagnes (adresse externe commune), dossier de preuves de la chaîne, lien depuis la page *Incidents* (`attack_chains_enabled`, `chain_hosts`) (`docs/chaines-attaque.md`) |
+| `chains` | `attack_chains.py`, `templates/pro/chains.html`, `chain.html` | chaînes d'attaque par hôte : alertes d'un hôte interne sur 24 h à 7 j rangées en cinq étapes (reconnaissance, accès, contrôle, mouvement latéral, exfiltration) à partir des tactiques MITRE ATT&CK, score de 0 à 100, campagnes (adresse externe commune), dossier de preuves de la chaîne, lien depuis la page *Incidents* (`attack_chains_enabled`, `chain_hosts`) ; analyse de fond qui annonce chaque progression (journal, webhook, ticket automatique), section du rapport exécutif, outil MCP de lecture `attack_chains` (`docs/chaines-attaque.md`) |
 | `siem` | `siem_export.py`, `templates/pro/siem.html`, `_status_siem.html` | export des alertes vers un SIEM : syslog RFC 5424 sur TLS, TCP ou UDP, message CEF ou JSON (ECS), curseur qui n'avance qu'après un envoi réussi, message de test, ligne de la page Statut (`docs/export-siem.md`) |
 | `itsm` | `scripts/itsm-sync.py`, `n8n-servicenow.json`, `n8n-jira.json` | synchronisation des tickets vers ServiceNow / Jira, pièces jointes comprises (`docs/itsm-setup.md`) |
 

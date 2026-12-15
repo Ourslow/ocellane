@@ -89,6 +89,37 @@ habituel avec :
 Case **Créer un ticket** : le ticket porte le dossier en pièce jointe, priorité critique au-dessus
 de 70 ou pour une alerte de gravité 1, haute au-dessus de 40, moyenne sinon.
 
+## Surveillance
+
+Le portail analyse les chaînes en tâche de fond toutes les 15 minutes (`CHAINS_SCAN_SECONDS`), sur
+72 h. Chaque hôte qui **atteint une nouvelle étape à partir du contrôle** (contrôle, mouvement latéral,
+exfiltration) est :
+
+- journalisé dans `portal/data/chains/events.jsonl` et affiché dans la carte *Progressions annoncées*
+  de la page `/chains` ;
+- annoncé sur `CHAINS_WEBHOOK_URL` (défaut : `THRESHOLD_WEBHOOK_URL`), un message par analyse au
+  format `{"text": …}` des seuils ;
+- avec `CHAINS_AUTO_TICKET=true`, l'objet d'un brouillon de ticket dans `tickets/drafts/`
+  (catégorie `attack_chain`, priorité selon le score), un par hôte et par étape, 10 au plus par
+  analyse ; `itsm-sync.py` l'envoie ensuite à l'ITSM.
+
+Une étape déjà annoncée ne l'est plus. La reconnaissance et l'accès seuls ne sont jamais annoncés
+(trop fréquents) : ils restent visibles sur la page. La **première analyse sert de référence** : les
+chaînes déjà présentes sont notées sans être annoncées. Un hôte calme depuis 14 jours repart de zéro.
+Bouton **Analyser maintenant** sur la page (ou `POST /api/chains/scan`).
+
+## Rapport exécutif
+
+Le rapport exécutif (page *Rapport*, PDF) a une section « Chaînes d'attaque (72 h) » : les dix
+chaînes les plus graves et les progressions annoncées sur 7 jours.
+
+## Assistant IA (MCP)
+
+Outil de lecture `attack_chains(hours, host)` sur le point d'accès de l'extension (`/mcp/actions`,
+voir [mcp-actions.md](mcp-actions.md)) : sans `host`, les chaînes de la période ; avec `host`, la
+chaîne de l'hôte et ses 20 alertes les plus récentes. Les adresses internes sont pseudonymisées si
+`MCP_REDACT=internal`.
+
 ## API
 
 | Appel | Réponse |
@@ -96,6 +127,8 @@ de 70 ou pour une alerte de gravité 1, haute au-dessus de 40, moyenne sinon.
 | `GET /api/chains?hours=72` | chaînes affichées, forme courte (sans les alertes) |
 | `GET /api/chains/<adresse>?hours=72` | une chaîne et ses 100 alertes les plus récentes |
 | `POST /api/chains/<adresse>/pack` (`{"hours": 72, "ticket": false}`) | dossier de preuves de la chaîne |
+| `POST /api/chains/scan` | analyse immédiate (référence la première fois) |
+| `GET /api/chains/events` | 200 dernières progressions annoncées |
 
 ## Réglages
 
@@ -103,6 +136,9 @@ de 70 ou pour une alerte de gravité 1, haute au-dessus de 40, moyenne sinon.
 | --- | --- | --- |
 | `CHAINS_INTERNAL_NETS` | réseaux privés | réseaux internes, CIDR séparés par des virgules |
 | `CHAINS_CRITICAL_GROUPS` | vide | groupes d'hôtes critiques (noms de la page *Groupes d'hôtes*) |
+| `CHAINS_SCAN_SECONDS` | 900 | intervalle de l'analyse de fond (60 au moins) |
+| `CHAINS_WEBHOOK_URL` | `THRESHOLD_WEBHOOK_URL` | webhook des progressions |
+| `CHAINS_AUTO_TICKET` | `false` | brouillon de ticket à chaque étape franchie |
 
 ## Limites
 

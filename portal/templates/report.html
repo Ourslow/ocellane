@@ -345,6 +345,9 @@
       {% endif %}
     </div>
 
+    {# Sections fournies par l'extension Pro (ex. chaînes d'attaque de la période) #}
+    {% for partial in ext_partials.get('report', []) %}{% include partial %}{% endfor %}
+
     <!-- ════ 4 — Audit réseau ════ -->
     <div class="section page-break">
       <div class="section-head"><span class="section-num">4</span><span class="section-name">Audit réseau — synthèse</span><span class="hr"></span></div>
