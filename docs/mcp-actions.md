@@ -38,7 +38,7 @@ Tout est fermé par défaut. Quatre verrous doivent être ouverts, dans le `.env
 | Activation | `MCP_ACTIONS=on` | `off` |
 | Licence | clé `mcp_actions` ([Licence](licence.md)) | absente |
 | Jeton | `MCP_ACTIONS_TOKEN`, 32 caractères au moins, différent de `MCP_TOKEN` | vide |
-| Liste d'actions | `MCP_ACTIONS_ALLOW=evidence,ticket` (les autres : voir « Niveau 2 » plus bas) | vide |
+| Liste d'actions | `MCP_ACTIONS_ALLOW=evidence,ticket,device,report` (les autres : voir « Niveau 2 » plus bas) | vide |
 
 ```bash
 python3 -c "import secrets; print(secrets.token_hex(32))"    # valeur de MCP_ACTIONS_TOKEN
@@ -64,6 +64,8 @@ s'appliquent).
 |---|---|---|
 | `request_evidence_pack` | le [dossier de preuves](dossier-preuves.md) d'une alerte | opérateur ou administrateur |
 | `request_ticket` | un brouillon de ticket pour une alerte, avec son dossier de preuves en pièce jointe ; priorité `critical`, `high`, `medium` ou `low` | opérateur ou administrateur |
+| `request_device_decision` | de marquer connu ou d'ignorer un équipement du [registre](registre-equipements.md), désigné par son adresse MAC ou IP | opérateur ou administrateur |
+| `request_report` | un rapport PDF : `executive`, `inventory` ou `compliance` (avec sa période `AAAA-MM`) ; il reste sur la sonde | opérateur ou administrateur |
 | `request_block_ip` | niveau 2 : le blocage temporaire d'une adresse publique | administrateur, avec son mot de passe |
 | `request_unblock_ip` | niveau 2 : la levée d'un blocage | administrateur, avec son mot de passe |
 | `request_workflow` | niveau 2 : un automatisme de la liste de l'administrateur, par son nom | administrateur, avec son mot de passe |
@@ -125,11 +127,37 @@ contenu. À la validation, le portail appelle l'adresse déclarée avec trois ch
 la demande, le nom de l'automatisme et le nom de la personne qui a validé. Le motif du modèle n'est
 pas transmis. Une redirection n'est pas suivie, et une réponse autre que 2xx compte comme un échec.
 
+## Être prévenu d'une demande
+
+Une demande expire en 30 minutes : sans notification, elle risque de passer inaperçue.
+
+```bash
+MCP_ACTIONS_WEBHOOK_URL=https://chat.exemple.fr/hooks/xxxx
+```
+
+À chaque demande acceptée, la sonde y envoie un message `{"text": "…"}` qui donne le type d'action,
+son niveau et l'heure d'expiration. Il ne contient ni le motif, ni la cible, ni l'identifiant : rien
+de ce que le modèle a écrit ne sort de la sonde par cette voie. Un rejet ne prévient personne. Si
+l'adresse ne répond pas, la demande est enregistrée quand même.
+
+## Commandes
+
+```bash
+make mcp-actions-status    # état des quatre verrous, demandes en attente, état du journal
+make mcp-actions-verify    # contrôle la chaîne du journal ; code de retour 1 si elle est rompue
+make mcp-actions-token     # affiche MCP_ACTIONS_TOKEN
+```
+
+`make mcp-actions-verify` se planifie (cron, supervision) : un code de retour différent de zéro
+signale un journal modifié.
+
 ## Bornes
 
 - 10 demandes par heure, 5 en attente au plus. Au-delà, l'outil répond par un refus.
 - Le rôle lecture voit la page sans pouvoir décider.
 - Une demande ne s'exécute qu'une fois.
+- Un équipement ne peut pas être remis en « inconnu » ni renommé par cette voie, et un rapport de
+  conformité exige la clé de licence `compliance`.
 - Aucun outil ne modifie la configuration, les règles, les comptes ou la licence, et aucun ne prend de
   texte exécuté tel quel.
 
@@ -145,7 +173,7 @@ rompue à la ligne N »).
 | Demande | identifiant, action, paramètres réels, motif, expiration, canal, empreinte du jeton |
 | Rejet | action et paramètres reçus, raison du rejet |
 | Décision | validée ou refusée, par qui, son rôle, son commentaire |
-| Exécution | réussite ou échec, résultat (dossier, ticket, adresse bloquée, automatisme), durée |
+| Exécution | réussite ou échec, résultat (dossier, ticket, équipement, rapport, adresse bloquée, automatisme), durée |
 
 Les rejets sont le signal à surveiller : un modèle manipulé ou un jeton qui a fuité y laissent leur
 trace. Le journal ne contient ni jeton ni mot de passe. Il est sauvegardé avec `portal/data`. Les
@@ -158,7 +186,6 @@ appels eux-mêmes restent tracés dans `portal/data/mcp.log`.
   l'empreinte du jeton.
 - La sécurité repose sur l'attention de la personne qui valide.
 - Un blocage en IPv6 dépend de ce qu'AutoBlock sait poser ; son refus est rendu tel quel.
-- Pas encore de notification à l'arrivée d'une demande.
 
 ## Code
 

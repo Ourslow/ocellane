@@ -29,14 +29,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  # Construction et publication dans deux jobs : publier dans le même job, une seconde après l'envoi
+  # de l'archive, a déjà échoué (« No artifacts named "github-pages" were found », archive pas encore
+  # visible). Séparés, la publication part plus tard et se relance seule, sans reconstruire la démo.
+  build:
     # Seul le dépôt public publie le site.
     if: github.repository == 'Ourslow/ocellane'
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - id: pages
@@ -86,5 +86,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
