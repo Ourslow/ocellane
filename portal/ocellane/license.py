@@ -45,6 +45,7 @@ PRO_FEATURES = {
     "fleet": "Parc de sondes (console multi-sondes)",
     "mcp_actions": "Actions MCP soumises à validation (assistants IA)",
     "chains": "Chaînes d'attaque par hôte (reconnaissance à exfiltration, campagnes)",
+    "siem": "Export des alertes vers un SIEM (syslog TLS, CEF, JSON)",
     "support": "Support éditeur",
 }
 GRACE_DAYS = 30

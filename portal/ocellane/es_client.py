@@ -274,6 +274,65 @@ def get_recent_alerts(size=100, engine=None, severity=None, search=None, days=7,
         return [], str(e)[:120]
 
 
+def _rule_id(src, engine):
+    """Identifiant de règle : signature_id (Suricata) ; sid, sinon le milieu de gid:sid:rev (Snort)."""
+    if engine == "suricata":
+        return (src.get("alert") or {}).get("signature_id")
+    if src.get("sid") is not None:
+        return src.get("sid")
+    parts = str(src.get("rule") or "").split(":")
+    return parts[1] if len(parts) == 3 and parts[1].isdigit() else None
+
+
+def _port(src, field, snort_field):
+    """Port d'une alerte : champ Suricata, sinon le suffixe de « adresse:port » (Snort)."""
+    if src.get(field) is not None:
+        return src.get(field)
+    tail = str(src.get(snort_field) or "").rsplit(":", 1)
+    return int(tail[1]) if len(tail) == 2 and tail[1].isdigit() else None
+
+
+def get_alerts_since(since, size=500, until=None):
+    """
+    Alertes Suricata et Snort postérieures ou égales à `since` (ISO 8601), de la plus
+    ancienne à la plus récente : lecture incrémentale (export vers un SIEM, extensions).
+    `until` (ISO 8601, facultatif) borne la lecture : laisse à Filebeat le temps d'indexer.
+    Chaque alerte normalisée reçoit en plus `id` (identifiant Elasticsearch, pour
+    dédoublonner à la même seconde), `index` et `rule_id`.
+    Retourne (alerts: list, error: str|None).
+    """
+    body = {
+        "size": size,
+        "sort": [{"@timestamp": {"order": "asc"}}],
+        "query": {"bool": {"filter": [
+            {"bool": {"should": [{"term": {"event_type": "alert"}}, {"exists": {"field": "rule"}}],
+                      "minimum_should_match": 1}},
+            {"range": {"@timestamp": {"gte": since, **({"lte": until} if until else {})}}},
+        ]}},
+        "_source": ["@timestamp", "timestamp", "src_ip", "dest_ip", "src_addr", "dst_addr", "src_port",
+                    "dest_port", "src_ap", "dst_ap", "proto", "alert", "msg", "class", "priority", "sid", "rule",
+                    "event_type", "community_id"],
+    }
+    try:
+        r = _es("/suricata-*,snort-*/_search", body)
+        r.raise_for_status()
+        out = []
+        for h in r.json().get("hits", {}).get("hits", []):
+            a = _normalize(h)
+            src = h.get("_source", {})
+            a.update({"id": h.get("_id"), "index": h.get("_index", ""), "rule_id": _rule_id(src, a["engine"]),
+                      "proto": src.get("proto"), "src_port": _port(src, "src_port", "src_ap"),
+                      "dest_port": _port(src, "dest_port", "dst_ap")})
+            out.append(a)
+        return out, None
+    except requests.exceptions.ConnectionError:
+        return [], "Elasticsearch non joignable — vérifier OCELLANE_ES_URL"
+    except requests.exceptions.Timeout:
+        return [], f"Elasticsearch timeout (> {_TIMEOUT}s)"
+    except Exception as e:
+        return [], str(e)[:120]
+
+
 def zeek_id(src):
     """Quadruplet id.* d'un document Zeek, que Filebeat l'ait gardé à plat
     ({"id.orig_h": …}, cas de json.keys_under_root sans expand_keys) ou imbriqué
