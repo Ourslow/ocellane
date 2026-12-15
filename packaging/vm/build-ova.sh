@@ -79,6 +79,7 @@ if [ -z "$OVF_ONLY" ]; then
     --copy-in "$HERE/firstboot/ocellane-firstboot.service:/etc/systemd/system" \
     --copy-in "$HERE/firstboot/ocellane-hostkeys.service:/etc/systemd/system" \
     --run-command 'systemctl enable ocellane-firstboot.service ocellane-hostkeys.service docker.service' \
+    --run-command 'u=/opt/ocellane/pro/firstboot/ocellane-unattended.service; if [ -f "$u" ]; then cp "$u" /etc/systemd/system/ && systemctl enable ocellane-unattended.service; fi' \
     --write '/etc/sysctl.d/99-ocellane.conf:vm.max_map_count=262144' \
     --touch /etc/cloud/cloud-init.disabled \
     --copy-in "$HERE/60-ocellane.yaml:/etc/netplan" \

@@ -53,6 +53,8 @@ code a expiré ou que la sonde a été réinstallée : l'ancien jeton cesse d'ê
 refuse immédiatement les résumés de la sonde et libère sa place. Sur la sonde, « Détacher » arrête
 l'envoi.
 
+Pour plusieurs sondes à la fois, sans passer par l'assistant de chacune : [Lot de sondes préconfigurées](lot-de-sondes.md).
+
 ## Contenu d'un résumé
 
 | Bloc | Contenu |
