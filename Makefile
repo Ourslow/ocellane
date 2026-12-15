@@ -294,6 +294,11 @@ sim-fast:
 update-intel:
 	bash update-intel.sh
 
+# Index SID → CVE des règles chargées par Snort et Suricata (portal/data/cve/rules-index.json),
+# pour afficher la vulnérabilité visée par une alerte. À relancer après une mise à jour des règles.
+cve-index:
+	@python3 scripts/security/cve-rules-index.py
+
 setup-geoip:
 	bash setup-geoip.sh
 

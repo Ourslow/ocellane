@@ -32,6 +32,7 @@ from ocellane import inventory as nw_inventory
 from ocellane import evidence as nw_evidence
 from ocellane import audit as nw_audit
 from ocellane import attack as nw_attack
+from ocellane import cve as nw_cve
 from ocellane import incidents as nw_incidents
 from ocellane import hostgroups as nw_hostgroups
 from ocellane.experience import app_dictionary as nw_app_dictionary
@@ -1161,6 +1162,7 @@ def alerts():
         severity=severity,
         search=search,
         hostgroup=hostgroup,
+        cve_url=nw_cve.NVD_URL,
     )
 
 
@@ -1282,7 +1284,7 @@ def alerts_export_csv():
     writer = csv.DictWriter(out, fieldnames=[
         "timestamp", "engine", "severity", "signature", "category",
         "src_ip", "dest_ip", "mitre_tactic", "mitre_tech",
-        "mitre_tech_name", "mitre_source",
+        "mitre_tech_name", "mitre_source", "cves",
     ])
     writer.writeheader()
     sev_label = {1: "critique", 2: "moyen", 3: "faible"}
@@ -1299,6 +1301,7 @@ def alerts_export_csv():
             "mitre_tech":   a.get("mitre_tech")   or "",
             "mitre_tech_name": a.get("mitre_tech_name") or "",
             "mitre_source": a.get("mitre_source") or "",
+            "cves":         " ".join(a.get("cves") or []),
         })
 
     filename = f"ocellane-alerts-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M')}.csv"

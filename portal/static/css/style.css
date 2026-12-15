@@ -2051,3 +2051,10 @@ thead .tool-highlight { border-top: 2px solid var(--accent); }
   margin-left: .15rem;
 }
 .kbd-section { font-size: .66rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); margin: .8rem 0 .3rem; }
+
+/* Référence CVE d'une alerte (page Alertes) */
+.cve-badge {
+  background: var(--crit-soft); color: var(--crit); border: 1px solid var(--crit-line);
+  font-family: var(--font-mono); font-size: .68rem; font-weight: 600; margin-top: .2rem;
+}
+a.cve-badge:hover { filter: brightness(1.15); }

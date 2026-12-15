@@ -200,6 +200,10 @@
               {% if a.category and a.category != '—' %}
                 <br><small class="text-muted">{{ a.category }}</small>
               {% endif %}
+              {% for c in (a.cves or []) %}
+                <a href="{{ cve_url }}{{ c }}" target="_blank" rel="noopener noreferrer"
+                   class="badge cve-badge text-decoration-none" title="Vulnérabilité visée (référence : {{ a.cve_source }})">{{ c }}</a>
+              {% endfor %}
             </td>
             <td class="fw-mono small">
               <a href="{{ url_for('ip_detail', ip=a.src_ip) }}" class="text-decoration-none">{{ a.src_ip }}</a>
@@ -308,6 +312,7 @@
 <script nonce="{{ csp_nonce }}">
 /* ---- Auto-refresh alertes toutes les 30s ---- */
 const ATTACK_PAGE = {{ url_for("attack_matrix") | tojson }};
+const CVE_URL = {{ cve_url | tojson }};
 const engine    = {{ engine | tojson }};
 const severity  = {{ severity | tojson }};
 const search    = {{ search | tojson }};
@@ -363,6 +368,11 @@ function mitreBadge(a) {
        + ` title="${esc(title)}">${inferred ? '≈ ' : ''}${esc(a.mitre_tactic)}${tech}</a>`;
 }
 
+function cveBadges(a) {
+  return (a.cves || []).map(c => `<a href="${CVE_URL}${esc(c)}" target="_blank" rel="noopener noreferrer"`
+       + ` class="badge cve-badge text-decoration-none" title="Vulnérabilité visée (référence : ${esc(a.cve_source||'')})">${esc(c)}</a>`).join(' ');
+}
+
 function renderAlertRow(a) {
   return `
     <tr data-key="${encodeURIComponent(a.timestamp)}|${encodeURIComponent(a.signature)}">
@@ -372,6 +382,7 @@ function renderAlertRow(a) {
       <td class="small">
         <span class="fw-medium" data-pivot="sig">${esc(a.signature)}</span>
         ${a.category && a.category !== '—' ? `<br><small class="text-muted">${esc(a.category)}</small>` : ''}
+        ${cveBadges(a)}
       </td>
       <td class="fw-mono small">${esc(a.src_ip)}</td>
       <td class="fw-mono small">${esc(a.dest_ip)}</td>

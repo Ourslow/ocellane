@@ -46,6 +46,7 @@ PRO_FEATURES = {
     "mcp_actions": "Actions MCP soumises à validation (assistants IA)",
     "chains": "Chaînes d'attaque par hôte (reconnaissance à exfiltration, campagnes)",
     "siem": "Export des alertes vers un SIEM (syslog TLS, CEF, JSON)",
+    "vulns": "Exposition réelle aux exploits (CVE visée, versions vues, liste KEV)",
     "support": "Support éditeur",
 }
 GRACE_DAYS = 30

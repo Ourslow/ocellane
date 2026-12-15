@@ -506,9 +506,36 @@ SOFTWARE_OUTDATED = [
     {"type": "HTTP::SCRIPT",  "name": "curl",    "version": "7.29.0"},
 ]
 
+# Serveurs internes à logiciel fixe (bannières HTTP Server et SSH) : cibles des tentatives
+# d'exploit simulées, pour que la vulnérabilité visée puisse être confrontée à la version vue.
+SERVER_SOFTWARE = {
+    "10.10.7.15":  [("HTTP::SERVER", "Apache", "2.4.49"), ("SSH::SERVER", "OpenSSH", "7.4")],
+    "10.10.7.200": [("HTTP::SERVER", "nginx", "1.24.0"), ("SSH::SERVER", "OpenSSH", "9.6")],
+}
+
+# Tentatives d'exploit (règles tierces avec métadonnées cve, comme dans l'EVE Suricata) :
+# (sid, signature, catégorie, gravité, tactique, technique, cve, cible, port).
+EXPLOIT_SIGS = [
+    (2034125, "ET EXPLOIT Apache HTTP Server 2.4.49 Path Traversal Attempt (CVE-2021-41773)",
+     "web-application-attack", 1, "Initial Access", "T1190", "CVE_2021_41773", "10.10.7.15", 80),
+    (2034131, "ET EXPLOIT Apache HTTP Server 2.4.50 Path Traversal Attempt (CVE-2021-42013)",
+     "web-application-attack", 1, "Initial Access", "T1190", "CVE_2021_42013", "10.10.7.15", 80),
+    (2034647, "ET EXPLOIT Apache log4j RCE Attempt (http ldap) (CVE-2021-44228)",
+     "attempted-admin", 1, "Initial Access", "T1190", "CVE_2021_44228", "10.10.7.200", 8080),
+    (2053451, "ET EXPLOIT OpenSSH Signal Handler Race Condition Attempt (CVE-2024-6387)",
+     "attempted-admin", 1, "Initial Access", "T1190", "CVE_2024_6387", "10.10.7.15", 22),
+]
+
+
 def gen_software_log(ts):
-    host = random.choice(INTERNAL_IPS)
+    if random.random() < 0.3:
+        host = random.choice(list(SERVER_SOFTWARE))
+        stype, name, version = random.choice(SERVER_SOFTWARE[host])
+        return {"ts": ts, "@timestamp": ts, "host": host, "software_type": stype, "name": name,
+                "unparsed_version": version, "log_type": "zeek", "log_source": "software"}
     entry = random.choice(SOFTWARE_OUTDATED) if random.random() < 0.15 else random.choice(SOFTWARE_CURRENT)
+    hosts = INTERNAL_IPS if entry["type"] != "SSH::SERVER" else [ip for ip in INTERNAL_IPS if ip not in SERVER_SOFTWARE]
+    host = random.choice(hosts)
     return {
         "ts": ts,
         "@timestamp": ts,
@@ -696,10 +723,21 @@ def gen_flow_for_alert(alert):
     return docs
 
 
-def add_alert_with_flow(zeek_batch, suricata_batch, ts):
-    alert = gen_suricata_alert(ts)
+def add_alert_with_flow(zeek_batch, suricata_batch, ts, exploit=False):
+    alert = gen_exploit_alert(ts) if exploit else gen_suricata_alert(ts)
     suricata_batch.append(alert)
     zeek_batch.extend(gen_flow_for_alert(alert))
+
+
+def gen_exploit_alert(ts):
+    """Tentative d'exploit d'une vulnérabilité connue contre un serveur interne (EXPLOIT_SIGS)."""
+    sid, sig, category, severity, tactic, technique, cve, dst, port = random.choice(EXPLOIT_SIGS)
+    alert = gen_suricata_alert(ts)
+    alert.update({"dest_ip": dst, "dest_port": port, "proto": "TCP", "src_port": random.randint(1024, 65535)})
+    alert["alert"].update({"signature_id": sid, "signature": sig, "category": category, "severity": severity,
+                           "metadata": {"mitre_tactic_name": [tactic], "mitre_technique_id": [technique],
+                                        "cve": [cve]}})
+    return alert
 
 
 def gen_long_connection(ts, src=None, dst=None):
@@ -949,6 +987,11 @@ def main():
                 for _ in range(random.randint(5, 20)):
                     snort_batch.append(gen_snort_alert(random_ts(current_time, 60)))
                     add_alert_with_flow(batch, suricata_batch, random_ts(current_time, 60))
+
+            # Tentatives d'exploit de vulnérabilités connues contre les serveurs internes
+            if random.random() < 0.06:
+                for _ in range(random.randint(1, 4)):
+                    add_alert_with_flow(batch, suricata_batch, random_ts(current_time, 120), exploit=True)
 
             # DGA burst toutes les ~3h
             if random.random() < 0.05:

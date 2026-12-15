@@ -34,7 +34,7 @@ import requests
 from requests.adapters import HTTPAdapter
 
 import config
-from ocellane import attack
+from ocellane import attack, cve
 
 _TIMEOUT = 5
 
@@ -140,8 +140,12 @@ def _sid(v):
 
 
 def _normalize(hit):
-    """Alerte au format commun, rattachée à MITRE ATT&CK (ocellane.attack.enrich)."""
-    return attack.enrich(_normalize_raw(hit))
+    """Alerte au format commun, rattachée à MITRE ATT&CK (ocellane.attack.enrich), avec ses
+    références CVE (ocellane.cve.enrich : métadonnées de la règle, index des règles, signature)."""
+    alert = _normalize_raw(hit)
+    meta = ((hit.get("_source") or {}).get("alert") or {}).get("metadata") if alert["engine"] == "suricata" else None
+    cve.enrich(alert, meta)
+    return attack.enrich(alert)
 
 
 def _normalize_raw(hit):
@@ -245,6 +249,7 @@ def get_recent_alerts(size=100, engine=None, severity=None, search=None, days=7,
                     "src_ip", "dest_ip", "src_addr", "dst_addr",
                     "alert.metadata.mitre_tactic_name",
                     "alert.metadata.mitre_technique_id",
+                    "alert.metadata.cve",
                 ],
             }
         }]
