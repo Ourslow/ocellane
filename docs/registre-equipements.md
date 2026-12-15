@@ -33,6 +33,24 @@ Il reste inconnu tant qu'un opérateur ne l'a pas qualifié : **connu** (avec un
 « imprimante RDC »), ou **ignoré** pour un équipement de passage. Il n'est signalé qu'une fois.
 Le rôle lecture consulte le registre sans pouvoir décider.
 
+## Ticket pour un équipement inconnu
+
+Chaque équipement inconnu peut donner lieu à un ticket, qui suit la même chaîne que les autres
+tickets de la sonde : un brouillon dans `tickets/drafts/`, envoyé à ServiceNow ou à Jira par la
+synchronisation ITSM (`docs/itsm-setup.md`).
+
+- **À la demande** : lien « Créer un ticket » sur la ligne de l'équipement, tant qu'il est inconnu.
+- **Automatiquement** : avec `INVENTORY_AUTO_TICKET=true`, un ticket est créé dès qu'une analyse
+  signale un équipement inconnu, 10 au plus par analyse (les suivants restent signalés et gardent
+  le lien « Créer un ticket »). La première analyse, qui sert de référence, n'en crée aucun.
+
+Le ticket donne l'adresse, la MAC, le nom, les dates de premier et dernier vu, les services rendus
+et le score, avec trois étapes : identifier l'équipement, le marquer connu ou ignoré dans le
+registre, l'isoler s'il n'est pas légitime. Sa priorité est `INVENTORY_TICKET_PRIORITY` (`medium`
+par défaut), sa catégorie `inventory`. Un équipement n'a jamais deux tickets : le registre garde
+l'identifiant du sien, affiché sur sa ligne et dans le journal. Marquer l'équipement connu ne
+ferme pas le ticket dans l'outil de tickets.
+
 ## Journal
 
 Le registre note aussi, pour les équipements déjà connus : un nouveau service rendu, un changement
@@ -58,6 +76,8 @@ rapport exécutif. La conversion demande `wkhtmltopdf` sur la sonde.
 | `INVENTORY_SCAN_SECONDS` | `900` | intervalle entre deux analyses |
 | `INVENTORY_ABSENT_DAYS` | `30` | délai après lequel un équipement est compté absent |
 | `INVENTORY_WEBHOOK_URL` | vide | webhook des équipements inconnus (repli : `THRESHOLD_WEBHOOK_URL`) |
+| `INVENTORY_AUTO_TICKET` | `false` | crée un ticket pour chaque équipement inconnu |
+| `INVENTORY_TICKET_PRIORITY` | `medium` | priorité de ces tickets : `critical`, `high`, `medium` ou `low` |
 
 Par API : `POST /api/inventory/scan` lance une analyse, `GET /api/inventory/registry?status=unknown`
 renvoie le registre.

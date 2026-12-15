@@ -5,6 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions : [S
 ## Non publié
 
 ### Ajouté
+- **Ticket pour un équipement inconnu (édition Pro).** Le registre des équipements peut ouvrir un ticket pour chaque équipement inconnu, à la demande ou automatiquement. Voir [docs/registre-equipements.md](docs/registre-equipements.md).
 - **Parc de sondes (édition Pro).** L'édition Pro peut réunir l'état de plusieurs sondes sur une console : chaque sonde lui envoie un résumé de compteurs en HTTPS sortant, sans adresse ni nom de machine. Voir [docs/console-multi-sondes.md](docs/console-multi-sondes.md).
 - **Machine virtuelle prête à l'emploi.** `make ova` construit une image OVA à importer dans VMware, Proxmox ou VirtualBox. Au premier démarrage, un assistant dans le navigateur demande l'interface de capture, le profil, le mot de passe et l'adresse publique, installe la sonde et affiche son contrôle de santé. L'image ne contient aucun secret : tout est créé sur la machine qui démarre. Voir [docs/vm.md](docs/vm.md).
 - **Registre des équipements (édition Pro).** L'édition Pro garde la mémoire de chaque équipement vu, signale tout équipement inconnu (page et webhook) et produit un rapport d'inventaire. Voir [docs/registre-equipements.md](docs/registre-equipements.md). Côté Community, une extension peut maintenant déclarer une tâche périodique.
